@@ -87,6 +87,8 @@ export default function App() {
 
   const initialPullDoneRef = useRef(false)
   const skipNextUploadRef = useRef(false)
+  const lastSyncedAtRef = useRef<string | null>(null)
+  const isUploadingRef = useRef(false)
 
   const showToast = useCallback((msg: string) => {
     setToast(msg)
@@ -141,6 +143,7 @@ export default function App() {
       .then((res) => {
         if (res.found && res.snapshot) {
           skipNextUploadRef.current = true
+          lastSyncedAtRef.current = res.updatedAt
           setSnapshot(res.snapshot)
           setSyncStatus('synced')
         } else {
@@ -153,6 +156,39 @@ export default function App() {
       })
   }, [isAuthorized, authSession])
 
+  // Auto-pull silencioso ao voltar para a aba ou a cada 20s (pega mudanças do APK automaticamente)
+  useEffect(() => {
+    if (!isAuthorized || !authSession) return
+
+    const pullIfNewer = () => {
+      if (document.visibilityState !== 'visible' || isUploadingRef.current) return
+      downloadComprasCloudBackup(authSession)
+        .then((res) => {
+          if (!res.found || !res.snapshot || !res.updatedAt) return
+          if (!lastSyncedAtRef.current || res.updatedAt > lastSyncedAtRef.current) {
+            skipNextUploadRef.current = true
+            lastSyncedAtRef.current = res.updatedAt
+            setSnapshot(res.snapshot)
+            setSyncStatus('synced')
+          }
+        })
+        .catch(() => {})
+    }
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') pullIfNewer()
+    }
+    window.addEventListener('focus', pullIfNewer)
+    document.addEventListener('visibilitychange', onVisibility)
+    const interval = window.setInterval(pullIfNewer, 20_000)
+
+    return () => {
+      window.removeEventListener('focus', pullIfNewer)
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.clearInterval(interval)
+    }
+  }, [isAuthorized, authSession])
+
   // Auto-upload para o Supabase quando o usuário edita algo na Web
   useEffect(() => {
     if (!isAuthorized || !authSession || !initialPullDoneRef.current) return
@@ -161,13 +197,20 @@ export default function App() {
       return
     }
     const timer = window.setTimeout(() => {
+      isUploadingRef.current = true
       setSyncStatus('syncing')
       setSyncError(null)
       uploadComprasCloudBackup(authSession, snapshot)
-        .then(() => setSyncStatus('synced'))
+        .then((res) => {
+          lastSyncedAtRef.current = res.syncedAt
+          setSyncStatus('synced')
+        })
         .catch((err) => {
           setSyncStatus('error')
           setSyncError(err instanceof Error ? err.message : 'Erro ao salvar na nuvem.')
+        })
+        .finally(() => {
+          isUploadingRef.current = false
         })
     }, 1200)
     return () => window.clearTimeout(timer)
