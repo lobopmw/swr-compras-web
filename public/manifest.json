@@ -1,0 +1,16 @@
+{
+  "name": "SWR Compras",
+  "short_name": "SWR Compras",
+  "description": "Listas de compras, histórico de mercado, preços e ofertas sincronizados com o app SWR Compras",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#070c18",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

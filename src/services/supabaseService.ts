@@ -1,0 +1,400 @@
+import type { LocalBackupSnapshot } from '../types/compras'
+
+export const SUPABASE_URL = 'https://shrfbvhyrjojgnfhjeei.supabase.co'
+export const SUPABASE_PUBLISHABLE_KEY =
+  'sb_publishable_kP-v85RtOgpvaArWEov0Og_S6WE6lOR'
+
+const AUTH_SESSION_KEY = 'swr_compras_web_auth_session_v1'
+const LOCAL_SNAPSHOT_KEY = 'swr_compras_web_snapshot_v1'
+const THEME_KEY = 'swr_compras_web_theme_v1'
+const AVATAR_KEY = 'swr_compras_web_avatar_v1'
+
+export interface UserProfile {
+  id: string
+  email: string
+  fullName: string
+  role: 'admin' | 'user'
+  isActive: boolean
+  createdAt?: string
+}
+
+export interface AuthSession {
+  accessToken: string
+  refreshToken: string
+  expiresAt: number
+  userId: string
+  email: string
+  profile: UserProfile | null
+}
+
+function baseHeaders(accessToken?: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    apikey: SUPABASE_PUBLISHABLE_KEY,
+    'Content-Type': 'application/json',
+  }
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`
+  }
+  return headers
+}
+
+async function parseError(resp: Response, fallback: string): Promise<string> {
+  try {
+    const data = await resp.json()
+    const raw =
+      data?.msg || data?.error_description || data?.message || data?.error || ''
+    if (typeof raw === 'string' && raw.trim()) {
+      const lower = raw.toLowerCase()
+      if (lower.includes('invalid login credentials')) return 'E-mail ou senha incorretos.'
+      if (lower.includes('email not confirmed')) {
+        return 'Confirme seu e-mail pelo link enviado antes de entrar.'
+      }
+      if (lower.includes('user already registered')) {
+        return 'Este e-mail já está cadastrado. Tente fazer login.'
+      }
+      if (lower.includes('password should be at least')) {
+        return 'A senha deve ter pelo menos 6 caracteres.'
+      }
+      return raw
+    }
+  } catch {
+    // ignore
+  }
+  return fallback
+}
+
+export function loadTheme(): 'light' | 'dark' {
+  const val = localStorage.getItem(THEME_KEY)
+  return val === 'light' ? 'light' : 'dark'
+}
+
+export function saveTheme(theme: 'light' | 'dark'): void {
+  localStorage.setItem(THEME_KEY, theme)
+}
+
+export function loadAvatar(): string {
+  return localStorage.getItem(AVATAR_KEY) ?? ''
+}
+
+export function saveAvatar(dataUrl: string): void {
+  if (dataUrl) localStorage.setItem(AVATAR_KEY, dataUrl)
+  else localStorage.removeItem(AVATAR_KEY)
+}
+
+export function createEmptySnapshot(): LocalBackupSnapshot {
+  return {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    sessions: [
+      {
+        id: 1,
+        list_name: 'Lista da Semana',
+        store_name: 'Supermercado',
+        status: 'active',
+        is_active: 1,
+        created_at: new Date().toISOString(),
+        completed_at: null,
+        payments_json: '[]',
+      },
+    ],
+    items: [],
+    savedOffers: [],
+  }
+}
+
+export function loadLocalSnapshot(): LocalBackupSnapshot {
+  try {
+    const raw = localStorage.getItem(LOCAL_SNAPSHOT_KEY)
+    if (!raw) return createEmptySnapshot()
+    const parsed = JSON.parse(raw) as LocalBackupSnapshot
+    if (parsed && Array.isArray(parsed.sessions) && Array.isArray(parsed.items)) {
+      return {
+        version: parsed.version ?? 1,
+        exportedAt: parsed.exportedAt ?? new Date().toISOString(),
+        sessions: parsed.sessions,
+        items: parsed.items,
+        savedOffers: Array.isArray(parsed.savedOffers) ? parsed.savedOffers : [],
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return createEmptySnapshot()
+}
+
+export function saveLocalSnapshot(snapshot: LocalBackupSnapshot): void {
+  localStorage.setItem(LOCAL_SNAPSHOT_KEY, JSON.stringify(snapshot))
+}
+
+export function getStoredAuthSession(): AuthSession | null {
+  try {
+    const raw = localStorage.getItem(AUTH_SESSION_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as AuthSession
+    if (parsed && parsed.accessToken && parsed.userId) return parsed
+  } catch {
+    // ignore
+  }
+  return null
+}
+
+function saveAuthSession(session: AuthSession | null): void {
+  if (session) localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session))
+  else localStorage.removeItem(AUTH_SESSION_KEY)
+}
+
+export async function refreshAccessTokenIfNeeded(
+  session: AuthSession,
+): Promise<AuthSession> {
+  if (Date.now() < session.expiresAt - 120_000) return session
+  if (!session.refreshToken) return session
+
+  const resp = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: baseHeaders(),
+    body: JSON.stringify({ refresh_token: session.refreshToken }),
+  })
+  if (!resp.ok) return session
+  const data = await resp.json()
+  const updated: AuthSession = {
+    ...session,
+    accessToken: data.access_token || session.accessToken,
+    refreshToken: data.refresh_token || session.refreshToken,
+    expiresAt: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+  }
+  saveAuthSession(updated)
+  return updated
+}
+
+export async function fetchMyProfile(session: AuthSession): Promise<UserProfile | null> {
+  const fresh = await refreshAccessTokenIfNeeded(session)
+  const resp = await fetch(
+    `${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(
+      fresh.userId,
+    )}&select=id,email,full_name,role,is_active,created_at`,
+    { method: 'GET', headers: baseHeaders(fresh.accessToken) },
+  )
+  if (!resp.ok) return fresh.profile
+  const rows = await resp.json()
+  if (!Array.isArray(rows) || rows.length === 0) return null
+  const row = rows[0]
+  const profile: UserProfile = {
+    id: row.id,
+    email: row.email || fresh.email,
+    fullName: row.full_name || '',
+    role: row.role === 'admin' ? 'admin' : 'user',
+    isActive: Boolean(row.is_active),
+    createdAt: row.created_at,
+  }
+  saveAuthSession({ ...fresh, profile })
+  return profile
+}
+
+export async function signInWithEmail(
+  email: string,
+  password: string,
+): Promise<{ session: AuthSession; profile: UserProfile | null }> {
+  const resp = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: baseHeaders(),
+    body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+  })
+  if (!resp.ok) throw new Error(await parseError(resp, 'Não foi possível entrar.'))
+  const data = await resp.json()
+  const session: AuthSession = {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    expiresAt: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+    userId: data.user?.id,
+    email: data.user?.email || email.trim().toLowerCase(),
+    profile: null,
+  }
+  saveAuthSession(session)
+  const profile = await fetchMyProfile(session)
+  return { session: { ...session, profile }, profile }
+}
+
+export async function signUpWithEmail(
+  fullName: string,
+  email: string,
+  password: string,
+): Promise<{ session: AuthSession | null; needsEmailConfirmation: boolean }> {
+  const resp = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+    method: 'POST',
+    headers: baseHeaders(),
+    body: JSON.stringify({
+      email: email.trim().toLowerCase(),
+      password,
+      data: { full_name: fullName.trim() },
+    }),
+  })
+  if (!resp.ok) throw new Error(await parseError(resp, 'Não foi possível criar a conta.'))
+  const data = await resp.json()
+  if (!data.access_token) return { session: null, needsEmailConfirmation: true }
+  const session: AuthSession = {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    expiresAt: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+    userId: data.user?.id,
+    email: data.user?.email || email.trim().toLowerCase(),
+    profile: null,
+  }
+  saveAuthSession(session)
+  const profile = await fetchMyProfile(session)
+  return { session: { ...session, profile }, needsEmailConfirmation: false }
+}
+
+export async function signOutAccount(): Promise<void> {
+  const current = getStoredAuthSession()
+  if (current?.accessToken) {
+    fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+      method: 'POST',
+      headers: baseHeaders(current.accessToken),
+    }).catch(() => {})
+  }
+  saveAuthSession(null)
+}
+
+export async function updateMyFullName(
+  session: AuthSession,
+  fullName: string,
+): Promise<UserProfile | null> {
+  const fresh = await refreshAccessTokenIfNeeded(session)
+  const cleanName = fullName.trim()
+  const resp = await fetch(
+    `${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(fresh.userId)}`,
+    {
+      method: 'PATCH',
+      headers: { ...baseHeaders(fresh.accessToken), Prefer: 'return=minimal' },
+      body: JSON.stringify({ full_name: cleanName, updated_at: new Date().toISOString() }),
+    },
+  )
+  if (!resp.ok) throw new Error(await parseError(resp, 'Não foi possível atualizar seu nome.'))
+  const updatedProfile: UserProfile | null = fresh.profile
+    ? { ...fresh.profile, fullName: cleanName }
+    : null
+  saveAuthSession({ ...fresh, profile: updatedProfile })
+  return updatedProfile
+}
+
+// --- Admin ---
+
+export async function adminListAllUsers(session: AuthSession): Promise<UserProfile[]> {
+  const fresh = await refreshAccessTokenIfNeeded(session)
+  const resp = await fetch(
+    `${SUPABASE_URL}/rest/v1/profiles?select=id,email,full_name,role,is_active,created_at&order=created_at.desc`,
+    { method: 'GET', headers: baseHeaders(fresh.accessToken) },
+  )
+  if (!resp.ok) throw new Error(await parseError(resp, 'Erro ao carregar usuários.'))
+  const rows = await resp.json()
+  if (!Array.isArray(rows)) return []
+  return rows.map((row) => ({
+    id: row.id,
+    email: row.email || '',
+    fullName: row.full_name || '',
+    role: row.role === 'admin' ? 'admin' : 'user',
+    isActive: Boolean(row.is_active),
+    createdAt: row.created_at,
+  }))
+}
+
+export async function adminUpdateUserAccess(
+  session: AuthSession,
+  targetUserId: string,
+  updates: { isActive?: boolean },
+): Promise<void> {
+  const fresh = await refreshAccessTokenIfNeeded(session)
+  const resp = await fetch(
+    `${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(targetUserId)}`,
+    {
+      method: 'PATCH',
+      headers: { ...baseHeaders(fresh.accessToken), Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        is_active: updates.isActive,
+        updated_at: new Date().toISOString(),
+      }),
+    },
+  )
+  if (!resp.ok) throw new Error(await parseError(resp, 'Erro ao atualizar acesso.'))
+}
+
+export async function adminDeleteUser(
+  session: AuthSession,
+  targetUserId: string,
+): Promise<void> {
+  const fresh = await refreshAccessTokenIfNeeded(session)
+  const resp = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_delete_user`, {
+    method: 'POST',
+    headers: baseHeaders(fresh.accessToken),
+    body: JSON.stringify({ target_user_id: targetUserId }),
+  })
+  if (!resp.ok) throw new Error(await parseError(resp, 'Erro ao excluir usuário.'))
+}
+
+// --- Sincronização 100% compatível com o APK SWR Compras (public.user_backups) ---
+
+export async function downloadComprasCloudBackup(
+  session: AuthSession,
+): Promise<{ found: boolean; updatedAt: string | null; snapshot: LocalBackupSnapshot | null }> {
+  const fresh = await refreshAccessTokenIfNeeded(session)
+  const resp = await fetch(
+    `${SUPABASE_URL}/rest/v1/user_backups?user_id=eq.${encodeURIComponent(
+      fresh.userId,
+    )}&select=payload,updated_at`,
+    { method: 'GET', headers: baseHeaders(fresh.accessToken) },
+  )
+  if (!resp.ok) {
+    throw new Error(await parseError(resp, 'Não foi possível buscar os dados do SWR Compras.'))
+  }
+  const rows = await resp.json()
+  if (!Array.isArray(rows) || rows.length === 0 || !rows[0]?.payload) {
+    return { found: false, updatedAt: null, snapshot: null }
+  }
+  const payload = rows[0].payload as LocalBackupSnapshot
+  if (!Array.isArray(payload.sessions) || !Array.isArray(payload.items)) {
+    return { found: false, updatedAt: null, snapshot: null }
+  }
+  return {
+    found: true,
+    updatedAt: rows[0].updated_at || payload.exportedAt || new Date().toISOString(),
+    snapshot: {
+      version: payload.version ?? 1,
+      exportedAt: payload.exportedAt ?? new Date().toISOString(),
+      sessions: payload.sessions,
+      items: payload.items,
+      savedOffers: Array.isArray(payload.savedOffers) ? payload.savedOffers : [],
+    },
+  }
+}
+
+export async function uploadComprasCloudBackup(
+  session: AuthSession,
+  snapshot: LocalBackupSnapshot,
+): Promise<{ syncedAt: string }> {
+  const fresh = await refreshAccessTokenIfNeeded(session)
+  const nowIso = new Date().toISOString()
+  const payload: LocalBackupSnapshot = {
+    ...snapshot,
+    version: 1,
+    exportedAt: nowIso,
+  }
+  const resp = await fetch(
+    `${SUPABASE_URL}/rest/v1/user_backups?on_conflict=user_id`,
+    {
+      method: 'POST',
+      headers: {
+        ...baseHeaders(fresh.accessToken),
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      },
+      body: JSON.stringify({
+        user_id: fresh.userId,
+        payload,
+        updated_at: nowIso,
+      }),
+    },
+  )
+  if (!resp.ok) {
+    throw new Error(await parseError(resp, 'Não foi possível salvar no Supabase.'))
+  }
+  return { syncedAt: nowIso }
+}
