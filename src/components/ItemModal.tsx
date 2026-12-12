@@ -1,5 +1,10 @@
-import { X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Camera, Loader2, Search, Sparkles, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { analyzeProductPhoto } from '../services/geminiService'
+import {
+  searchOpenFoodFactsBR,
+  type OnlineCatalogProduct,
+} from '../services/openFoodFactsService'
 import {
   inferCategoryFromName,
   PRODUCT_CATEGORIES,
@@ -21,6 +26,7 @@ interface ItemModalProps {
       price: number
       notes: string
       checked: number
+      image_uri: string | null
     },
     editingUuid?: string | null,
   ) => void
@@ -35,8 +41,13 @@ export function ItemModal({ isOpen, editingItem, onClose, onSave }: ItemModalPro
   const [quantity, setQuantity] = useState('1')
   const [price, setPrice] = useState('')
   const [notes, setNotes] = useState('')
-  const [checked, setChecked] = useState(false)
+  const [imageUri, setImageUri] = useState<string | null>(null)
   const [error, setError] = useState('')
+
+  const [catalogResults, setCatalogResults] = useState<OnlineCatalogProduct[]>([])
+  const [searchingCatalog, setSearchingCatalog] = useState(false)
+  const [analyzingPhoto, setAnalyzingPhoto] = useState(false)
+  const photoInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!isOpen) return
@@ -49,7 +60,7 @@ export function ItemModal({ isOpen, editingItem, onClose, onSave }: ItemModalPro
       setQuantity(String(editingItem.quantity || 1))
       setPrice(editingItem.price > 0 ? editingItem.price.toFixed(2).replace('.', ',') : '')
       setNotes(editingItem.notes || '')
-      setChecked(Boolean(editingItem.checked))
+      setImageUri(editingItem.image_uri ?? null)
     } else {
       setProductName('')
       setBrand('')
@@ -59,8 +70,9 @@ export function ItemModal({ isOpen, editingItem, onClose, onSave }: ItemModalPro
       setQuantity('1')
       setPrice('')
       setNotes('')
-      setChecked(false)
+      setImageUri(null)
     }
+    setCatalogResults([])
     setError('')
   }, [isOpen, editingItem])
 
@@ -70,6 +82,53 @@ export function ItemModal({ isOpen, editingItem, onClose, onSave }: ItemModalPro
     setProductName(val)
     if (!categoryTouched && val.trim().length >= 3) {
       setCategory(inferCategoryFromName(val))
+    }
+  }
+
+  async function handleSearchCatalog() {
+    if (productName.trim().length < 2) return
+    setSearchingCatalog(true)
+    setError('')
+    try {
+      const hits = await searchOpenFoodFactsBR(productName)
+      setCatalogResults(hits)
+      if (hits.length === 0) {
+        setError('Nenhum produto encontrado no catálogo online para esse termo.')
+      }
+    } finally {
+      setSearchingCatalog(false)
+    }
+  }
+
+  function handleSelectCatalogProduct(prod: OnlineCatalogProduct) {
+    setProductName(prod.productName)
+    setBrand(prod.brand)
+    setCategory(prod.category)
+    setCategoryTouched(true)
+    if (prod.imageUri) setImageUri(prod.imageUri)
+    setCatalogResults([])
+  }
+
+  async function handleAnalyzePhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setAnalyzingPhoto(true)
+    setError('')
+    try {
+      const res = await analyzeProductPhoto(file)
+      if (res.productName) {
+        setProductName(res.productName)
+        setCategory(inferCategoryFromName(res.productName))
+        setCategoryTouched(true)
+      }
+      if (res.brand) setBrand(res.brand)
+      if (res.price !== null) setPrice(res.price.toFixed(2).replace('.', ','))
+      if (res.notes) setNotes(res.notes)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao analisar foto com IA.')
+    } finally {
+      setAnalyzingPhoto(false)
+      e.target.value = ''
     }
   }
 
@@ -93,7 +152,8 @@ export function ItemModal({ isOpen, editingItem, onClose, onSave }: ItemModalPro
         quantity: Math.max(parsedQty, 0.01),
         price: Math.max(Math.round(parsedPrice * 100) / 100, 0),
         notes: notes.trim(),
-        checked: checked ? 1 : 0,
+        checked: editingItem?.checked ?? 0,
+        image_uri: imageUri,
       },
       editingItem?.uuid,
     )
@@ -102,16 +162,16 @@ export function ItemModal({ isOpen, editingItem, onClose, onSave }: ItemModalPro
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/65 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-t-2xl bg-white p-6 shadow-2xl dark:border dark:border-slate-800 dark:bg-[#0d1424] sm:rounded-2xl"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-6 shadow-2xl dark:border dark:border-slate-800 dark:bg-[#0d1424] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
-            {editingItem ? 'Editar produto' : 'Adicionar produto'}
+            {editingItem ? 'Editar produto' : 'Adicionar produto à lista'}
           </h2>
           <button
             type="button"
@@ -122,20 +182,123 @@ export function ItemModal({ isOpen, editingItem, onClose, onSave }: ItemModalPro
           </button>
         </div>
 
+        {/* Atalho IA por foto */}
+        <div className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-indigo-500/25 bg-indigo-500/10 px-3.5 py-2.5">
+          <div className="flex items-center gap-2 text-xs text-indigo-700 dark:text-indigo-300">
+            <Sparkles className="h-4 w-4 shrink-0" />
+            <span>Ler produto/preço por foto com Gemini IA</span>
+          </div>
+          <button
+            type="button"
+            disabled={analyzingPhoto}
+            onClick={() => photoInputRef.current?.click()}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
+          >
+            {analyzingPhoto ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Camera className="h-3.5 w-3.5" />
+            )}
+            Enviar foto
+          </button>
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleAnalyzePhoto}
+            className="hidden"
+          />
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
               Produto
             </label>
-            <input
-              type="text"
-              autoFocus
-              value={productName}
-              onChange={(e) => handleNameChange(e.target.value)}
-              placeholder="Ex: Arroz 5kg, Leite Integral, Café"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
-            />
+            <div className="flex gap-2">
+              <input
+                type="text"
+                autoFocus
+                value={productName}
+                onChange={(e) => handleNameChange(e.target.value)}
+                placeholder="Ex: Arroz 5kg, Leite Integral, Café"
+                className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
+              />
+              <button
+                type="button"
+                disabled={searchingCatalog || productName.trim().length < 2}
+                onClick={handleSearchCatalog}
+                title="Buscar foto real e marca no catálogo"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                {searchingCatalog ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Search className="h-4 w-4" />
+                )}
+                Foto real
+              </button>
+            </div>
           </div>
+
+          {/* Resultados do catálogo Open Food Facts */}
+          {catalogResults.length > 0 && (
+            <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-[#070c18]">
+              <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Selecione para preencher com foto real
+              </p>
+              {catalogResults.map((prod) => (
+                <button
+                  key={prod.id}
+                  type="button"
+                  onClick={() => handleSelectCatalogProduct(prod)}
+                  className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition hover:bg-white dark:hover:bg-slate-800"
+                >
+                  {prod.imageUri ? (
+                    <img
+                      src={prod.imageUri}
+                      alt={prod.productName}
+                      className="h-10 w-10 shrink-0 rounded-lg bg-white object-contain p-0.5"
+                    />
+                  ) : (
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-[10px] text-slate-500 dark:bg-slate-800">
+                      Sem foto
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
+                      {prod.productName}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500">
+                      {prod.brand || 'Marca não informada'} · {prod.category}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {imageUri && (
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-[#070c18]">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src={imageUri}
+                  alt="Preview"
+                  className="h-11 w-11 rounded-lg bg-white object-contain p-0.5"
+                />
+                <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  Imagem real vinculada ao produto
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setImageUri(null)}
+                className="text-xs text-slate-400 hover:text-rose-500"
+              >
+                Remover
+              </button>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -205,7 +368,7 @@ export function ItemModal({ isOpen, editingItem, onClose, onSave }: ItemModalPro
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Preço (R$)
+                Preço est. (R$)
               </label>
               <input
                 type="text"
@@ -230,16 +393,6 @@ export function ItemModal({ isOpen, editingItem, onClose, onSave }: ItemModalPro
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
             />
           </div>
-
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
-            <input
-              type="checkbox"
-              checked={checked}
-              onChange={(e) => setChecked(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-emerald-600"
-            />
-            Já está no carrinho (marcado)
-          </label>
 
           {error && <p className="text-xs font-medium text-rose-500">{error}</p>}
 

@@ -1,21 +1,22 @@
 import {
-  CheckCircle2,
-  Circle,
-  Cloud,
-  CloudOff,
+  Camera,
   Copy,
   ExternalLink,
   History,
+  KeyRound,
   ListChecks,
   Loader2,
   LogOut,
+  MapPin,
   Menu,
   Moon,
+  Navigation,
   Pencil,
   Plus,
-  RefreshCw,
+  Search,
+  Settings,
   Shield,
-  ShoppingCart,
+  ShoppingBag,
   Sparkles,
   Store,
   Sun,
@@ -31,8 +32,17 @@ import { AuthGateScreen } from './components/AuthGateScreen'
 import { CategoryDonutChart, type DonutCategoryEntry } from './components/CategoryDonutChart'
 import { ItemModal } from './components/ItemModal'
 import { NewListModal } from './components/NewListModal'
+import { ProductAvatar } from './components/ProductAvatar'
 import { ProfileModal } from './components/ProfileModal'
+import { SettingsModal } from './components/SettingsModal'
 import { SwrComprasLogo } from './components/SwrComprasLogo'
+import { analyzeFlyerPhoto, loadGeminiApiKey } from './services/geminiService'
+import {
+  findNearbyMarkets,
+  getBrowserLocation,
+  OFFER_PORTALS,
+  type NearbyMarket,
+} from './services/storesService'
 import {
   downloadComprasCloudBackup,
   fetchMyProfile,
@@ -53,13 +63,14 @@ import {
   formatShortDate,
   generateUuid,
   getCategoryColor,
+  inferCategoryFromName,
   type BackupItem,
   type BackupOffer,
   type BackupSession,
   type LocalBackupSnapshot,
 } from './types/compras'
 
-type ActiveTab = 'lists' | 'history' | 'prices' | 'offers'
+type ActiveTab = 'lists' | 'markets' | 'history' | 'prices'
 
 export default function App() {
   const [authSession, setAuthSession] = useState<AuthSession | null>(getStoredAuthSession)
@@ -67,6 +78,7 @@ export default function App() {
   const [snapshot, setSnapshot] = useState<LocalBackupSnapshot>(loadLocalSnapshot)
   const [theme, setTheme] = useState<'light' | 'dark'>(loadTheme)
   const [avatarDataUrl, setAvatarDataUrl] = useState<string>(loadAvatar)
+  const [hasGeminiKey, setHasGeminiKey] = useState<boolean>(() => Boolean(loadGeminiApiKey()))
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('lists')
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null)
@@ -74,17 +86,22 @@ export default function App() {
   const [selectedHistoryId, setSelectedHistoryId] = useState<number | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
 
-  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle')
-  const [syncError, setSyncError] = useState<string | null>(null)
+  // Mercados próximos + Análise de encarte
+  const [nearbyMarkets, setNearbyMarkets] = useState<NearbyMarket[]>([])
+  const [loadingMarkets, setLoadingMarkets] = useState(false)
+  const [marketsError, setMarketsError] = useState('')
+  const [analyzingFlyer, setAnalyzingFlyer] = useState(false)
 
   const [isItemModalOpen, setIsItemModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<BackupItem | null>(null)
   const [isNewListOpen, setIsNewListOpen] = useState(false)
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false)
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
+  const flyerInputRef = useRef<HTMLInputElement>(null)
   const initialPullDoneRef = useRef(false)
   const skipNextUploadRef = useRef(false)
   const lastSyncedAtRef = useRef<string | null>(null)
@@ -132,12 +149,10 @@ export default function App() {
 
   const isAuthorized = Boolean(authSession && authSession.profile?.isActive)
 
-  // Pull inicial do Supabase (mesma tabela user_backups do APK!)
+  // Pull inicial silencioso
   useEffect(() => {
     if (!isAuthorized || !authSession || initialPullDoneRef.current) return
     initialPullDoneRef.current = true
-    setSyncStatus('syncing')
-    setSyncError(null)
 
     downloadComprasCloudBackup(authSession)
       .then((res) => {
@@ -145,18 +160,12 @@ export default function App() {
           skipNextUploadRef.current = true
           lastSyncedAtRef.current = res.updatedAt
           setSnapshot(res.snapshot)
-          setSyncStatus('synced')
-        } else {
-          setSyncStatus('synced')
         }
       })
-      .catch((err) => {
-        setSyncStatus('error')
-        setSyncError(err instanceof Error ? err.message : 'Erro ao buscar dados da nuvem.')
-      })
+      .catch(() => {})
   }, [isAuthorized, authSession])
 
-  // Auto-pull silencioso ao voltar para a aba ou a cada 20s (pega mudanças do APK automaticamente)
+  // Auto-pull invisível ao voltar para a aba ou a cada 15s
   useEffect(() => {
     if (!isAuthorized || !authSession) return
 
@@ -169,7 +178,6 @@ export default function App() {
             skipNextUploadRef.current = true
             lastSyncedAtRef.current = res.updatedAt
             setSnapshot(res.snapshot)
-            setSyncStatus('synced')
           }
         })
         .catch(() => {})
@@ -180,7 +188,7 @@ export default function App() {
     }
     window.addEventListener('focus', pullIfNewer)
     document.addEventListener('visibilitychange', onVisibility)
-    const interval = window.setInterval(pullIfNewer, 20_000)
+    const interval = window.setInterval(pullIfNewer, 15_000)
 
     return () => {
       window.removeEventListener('focus', pullIfNewer)
@@ -189,7 +197,7 @@ export default function App() {
     }
   }, [isAuthorized, authSession])
 
-  // Auto-upload para o Supabase quando o usuário edita algo na Web
+  // Auto-upload invisível ao alterar qualquer item/lista/oferta
   useEffect(() => {
     if (!isAuthorized || !authSession || !initialPullDoneRef.current) return
     if (skipNextUploadRef.current) {
@@ -198,21 +206,15 @@ export default function App() {
     }
     const timer = window.setTimeout(() => {
       isUploadingRef.current = true
-      setSyncStatus('syncing')
-      setSyncError(null)
       uploadComprasCloudBackup(authSession, snapshot)
         .then((res) => {
           lastSyncedAtRef.current = res.syncedAt
-          setSyncStatus('synced')
         })
-        .catch((err) => {
-          setSyncStatus('error')
-          setSyncError(err instanceof Error ? err.message : 'Erro ao salvar na nuvem.')
-        })
+        .catch(() => {})
         .finally(() => {
           isUploadingRef.current = false
         })
-    }, 1200)
+    }, 1000)
     return () => window.clearTimeout(timer)
   }, [snapshot, isAuthorized, authSession])
 
@@ -228,7 +230,9 @@ export default function App() {
     () =>
       snapshot.sessions
         .filter((s) => s.status === 'completed')
-        .sort((a, b) => (b.completed_at || b.created_at).localeCompare(a.completed_at || a.created_at)),
+        .sort((a, b) =>
+          (b.completed_at || b.created_at).localeCompare(a.completed_at || a.created_at),
+        ),
     [snapshot.sessions],
   )
 
@@ -244,7 +248,7 @@ export default function App() {
     if (!currentSession) return []
     return snapshot.items
       .filter((it) => it.session_id === currentSession.id)
-      .sort((a, b) => a.checked - b.checked || b.created_at.localeCompare(a.created_at))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
   }, [snapshot.items, currentSession])
 
   const filteredCurrentItems = useMemo(() => {
@@ -262,18 +266,27 @@ export default function App() {
     })
   }, [currentSessionItems, selectedCategory, searchTerm])
 
+  // Agrupa itens filtrados por categoria para evitar listão gigante
+  const groupedItemsByCategory = useMemo(() => {
+    const map = new Map<string, BackupItem[]>()
+    for (const item of filteredCurrentItems) {
+      const cat = item.category || 'Outros'
+      const list = map.get(cat) ?? []
+      list.push(item)
+      map.set(cat, list)
+    }
+    return Array.from(map.entries()).sort((a, b) => b[1].length - a[1].length)
+  }, [filteredCurrentItems])
+
   const activeListStats = useMemo(() => {
     let total = 0
-    let checkedCount = 0
     for (const it of currentSessionItems) {
       total += (Number(it.price) || 0) * (Number(it.quantity) || 1)
-      if (it.checked) checkedCount += 1
     }
     return {
       total,
       totalItems: currentSessionItems.length,
-      checkedCount,
-      pendingCount: currentSessionItems.length - checkedCount,
+      categoriesCount: new Set(currentSessionItems.map((i) => i.category || 'Outros')).size,
     }
   }, [currentSessionItems])
 
@@ -333,6 +346,7 @@ export default function App() {
         productName: string
         brand: string
         category: string
+        imageUri: string | null
         prices: number[]
         latestPrice: number
       }
@@ -351,11 +365,13 @@ export default function App() {
           productName: it.product_name,
           brand: it.brand || '',
           category: it.category || 'Outros',
+          imageUri: it.image_uri ?? null,
           prices: [it.price],
           latestPrice: it.price,
         })
       } else {
         existing.prices.push(it.price)
+        if (!existing.imageUri && it.image_uri) existing.imageUri = it.image_uri
       }
     }
 
@@ -370,26 +386,52 @@ export default function App() {
       .sort((a, b) => b.count - a.count)
   }, [snapshot.items])
 
-  async function handlePullFromCloud() {
-    if (!authSession) return
-    setSyncStatus('syncing')
-    setSyncError(null)
+  async function handleLocateMarkets() {
+    setLoadingMarkets(true)
+    setMarketsError('')
     try {
-      const res = await downloadComprasCloudBackup(authSession)
-      if (res.found && res.snapshot) {
-        skipNextUploadRef.current = true
-        setSnapshot(res.snapshot)
-        setSyncStatus('synced')
-        showToast('Dados atualizados do APK / Supabase!')
-      } else {
-        setSyncStatus('synced')
-        showToast('Nenhum backup encontrado na nuvem ainda.')
+      const { lat, lon } = await getBrowserLocation()
+      const found = await findNearbyMarkets(lat, lon)
+      setNearbyMarkets(found)
+      if (found.length === 0) {
+        setMarketsError('Nenhum supermercado encontrado num raio de 6 km.')
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Erro ao atualizar.'
-      setSyncStatus('error')
-      setSyncError(msg)
-      showToast(msg)
+      setMarketsError(err instanceof Error ? err.message : 'Erro ao localizar mercados.')
+    } finally {
+      setLoadingMarkets(false)
+    }
+  }
+
+  async function handleFlyerUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setAnalyzingFlyer(true)
+    try {
+      const result = await analyzeFlyerPhoto(file)
+      if (result.offers.length === 0) {
+        showToast('Nenhuma oferta legível encontrada neste encarte.')
+        return
+      }
+      const nowIso = new Date().toISOString()
+      const newOffers: BackupOffer[] = result.offers.map((o) => ({
+        store_name: result.storeName,
+        product_name: o.productName,
+        brand: o.brand,
+        price: o.price,
+        image_uri: null,
+        created_at: nowIso,
+      }))
+      setSnapshot((prev) => ({
+        ...prev,
+        savedOffers: [...newOffers, ...prev.savedOffers],
+      }))
+      showToast(`${newOffers.length} ofertas extraídas de ${result.storeName}!`)
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Erro ao analisar encarte.')
+    } finally {
+      setAnalyzingFlyer(false)
+      e.target.value = ''
     }
   }
 
@@ -442,6 +484,7 @@ export default function App() {
       price: number
       notes: string
       checked: number
+      image_uri: string | null
     },
     editingUuid?: string | null,
   ) {
@@ -468,7 +511,6 @@ export default function App() {
             uuid: generateUuid(),
             session_id: nextId,
             ...data,
-            image_uri: null,
             created_at: new Date().toISOString(),
           },
         ],
@@ -489,7 +531,6 @@ export default function App() {
         uuid: generateUuid(),
         session_id: targetSessionId,
         ...data,
-        image_uri: null,
         created_at: new Date().toISOString(),
       }
       setSnapshot((prev) => ({
@@ -501,16 +542,6 @@ export default function App() {
     setEditingItem(null)
   }
 
-  function handleToggleItemChecked(uuid: string | null, idxFallback: number) {
-    setSnapshot((prev) => ({
-      ...prev,
-      items: prev.items.map((it, idx) => {
-        const match = uuid ? it.uuid === uuid : idx === idxFallback
-        return match ? { ...it, checked: it.checked ? 0 : 1 } : it
-      }),
-    }))
-  }
-
   function handleDeleteItem(item: BackupItem) {
     if (!window.confirm(`Remover "${item.product_name}" da lista?`)) return
     setSnapshot((prev) => ({
@@ -518,32 +549,6 @@ export default function App() {
       items: prev.items.filter((it) => it !== item),
     }))
     showToast('Produto removido.')
-  }
-
-  function handleCompleteSession() {
-    if (!currentSession) return
-    if (
-      !window.confirm(
-        `Finalizar "${currentSession.list_name}" e mover para o Histórico de Compras?`,
-      )
-    ) {
-      return
-    }
-    setSnapshot((prev) => ({
-      ...prev,
-      sessions: prev.sessions.map((s) =>
-        s.id === currentSession.id
-          ? {
-              ...s,
-              status: 'completed',
-              is_active: 0,
-              completed_at: new Date().toISOString(),
-            }
-          : s,
-      ),
-    }))
-    setSelectedSessionId(null)
-    showToast('Compra finalizada e salva no Histórico!')
   }
 
   function handleDuplicateSessionToActive(sourceSession: BackupSession) {
@@ -585,16 +590,18 @@ export default function App() {
     brand: string,
     category: string,
     price: number,
+    imageUri: string | null = null,
   ) {
     handleSaveItem({
       product_name: productName,
       brand,
-      category,
+      category: category || inferCategoryFromName(productName),
       unit: 'un',
       quantity: 1,
       price,
       notes: '',
       checked: 0,
+      image_uri: imageUri,
     })
   }
 
@@ -613,7 +620,7 @@ export default function App() {
           <SwrComprasLogo />
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
-            Conectando ao Supabase...
+            Carregando suas listas...
           </div>
         </div>
       </div>
@@ -644,10 +651,10 @@ export default function App() {
   const userInitial = firstName.charAt(0).toUpperCase()
 
   const navItems: { id: ActiveTab; label: string; icon: typeof ListChecks; badge?: number }[] = [
-    { id: 'lists', label: 'Listas & Carrinho', icon: ListChecks, badge: activeSessions.length },
+    { id: 'lists', label: 'Minhas Listas', icon: ListChecks, badge: activeSessions.length },
+    { id: 'markets', label: 'Mercados & Ofertas', icon: MapPin, badge: snapshot.savedOffers.length },
     { id: 'history', label: 'Histórico', icon: History, badge: completedSessions.length },
     { id: 'prices', label: 'Preços & Frequentes', icon: TrendingDown },
-    { id: 'offers', label: 'Ofertas Salvas', icon: Tag, badge: snapshot.savedOffers.length },
   ]
 
   const sidebarContent = (
@@ -683,7 +690,7 @@ export default function App() {
                   }}
                   className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm transition ${
                     isActive
-                      ? 'bg-emerald-500/15 font-semibold text-emerald-600 ring-1 ring-emerald-500/25 dark:text-emerald-400'
+                      ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 font-semibold text-emerald-600 ring-1 ring-emerald-500/25 dark:text-emerald-300'
                       : 'font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white'
                   }`}
                 >
@@ -699,6 +706,25 @@ export default function App() {
                 </button>
               )
             })}
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsSettingsOpen(true)
+                setIsMobileMenuOpen(false)
+              }}
+              className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white"
+            >
+              <span className="flex items-center gap-3">
+                <Settings className="h-4 w-4 text-indigo-400" />
+                Configurações (IA)
+              </span>
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  hasGeminiKey ? 'bg-emerald-500' : 'bg-amber-400'
+                }`}
+              />
+            </button>
 
             {authSession?.profile?.role === 'admin' && (
               <button
@@ -742,9 +768,9 @@ export default function App() {
           </p>
           <div className="space-y-1.5 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-slate-400">Compras salvas</span>
+              <span className="text-slate-500 dark:text-slate-400">Listas abertas</span>
               <span className="font-semibold text-slate-900 dark:text-white">
-                {completedSessions.length}
+                {activeSessions.length}
               </span>
             </div>
             <div className="flex items-center justify-between">
@@ -800,9 +826,9 @@ export default function App() {
   )
 
   return (
-    <div className="flex min-h-screen bg-slate-100 text-slate-900 transition-colors dark:bg-[#070c18] dark:text-slate-100">
+    <div className="flex min-h-screen bg-slate-100 text-slate-900 transition-colors dark:bg-[#060a14] dark:text-slate-100">
       {/* Sidebar Desktop */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-slate-200 bg-white dark:border-slate-800/80 dark:bg-[#0a101f] lg:block">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-slate-200 bg-white dark:border-slate-800/70 dark:bg-[#0a101f] lg:block">
         {sidebarContent}
       </aside>
 
@@ -852,59 +878,43 @@ export default function App() {
         </header>
 
         <main className="w-full flex-1 space-y-5 px-4 py-5 sm:px-6 lg:px-8 2xl:px-10">
-          {/* Hero Header Card */}
-          <section className="rounded-2xl border border-slate-200 bg-gradient-to-r from-white via-slate-50 to-emerald-50/60 p-5 shadow-xs dark:border-slate-800/80 dark:bg-gradient-to-r dark:from-[#0f172a] dark:via-[#0d1629] dark:to-[#0c2229] sm:p-6">
+          {/* Hero Header Card moderno (sem botões manuais de sincronização) */}
+          <section className="rounded-2xl border border-slate-200 bg-gradient-to-r from-white via-emerald-50/40 to-cyan-50/60 p-5 shadow-xs dark:border-slate-800/80 dark:bg-gradient-to-r dark:from-[#0e1629] dark:via-[#0c1b29] dark:to-[#0f172a] sm:p-6">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-              <div className="space-y-3">
-                <div>
-                  <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-                    {activeTab === 'lists' && 'Listas & Carrinho'}
-                    {activeTab === 'history' && 'Histórico de Compras'}
-                    {activeTab === 'prices' && 'Preços & Frequentes'}
-                    {activeTab === 'offers' && 'Ofertas Salvas'}
-                  </h1>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-                    Olá, <strong className="text-slate-700 dark:text-slate-200">{firstName}</strong> ·
-                    Sincronizado diretamente com o seu aplicativo Android SWR Compras
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handlePullFromCloud}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition ${
-                      syncStatus === 'error'
-                        ? 'bg-rose-500/15 text-rose-500 ring-1 ring-rose-500/30'
-                        : 'bg-emerald-500/12 text-emerald-700 ring-1 ring-emerald-500/25 hover:bg-emerald-500/20 dark:text-emerald-300'
-                    }`}
-                  >
-                    {syncStatus === 'syncing' ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : syncStatus === 'error' ? (
-                      <CloudOff className="h-3 w-3" />
-                    ) : (
-                      <Cloud className="h-3 w-3" />
-                    )}
-                    {syncStatus === 'syncing'
-                      ? 'Sincronizando...'
-                      : syncStatus === 'error'
-                        ? 'Erro na nuvem'
-                        : 'APK ↔ Web sincronizado'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handlePullFromCloud}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-slate-200/70 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800"
-                  >
-                    <RefreshCw className="h-3 w-3" />
-                    Atualizar do celular
-                  </button>
-                </div>
+              <div>
+                <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                  {activeTab === 'lists' && 'Planejamento de Compras'}
+                  {activeTab === 'markets' && 'Mercados & Ofertas'}
+                  {activeTab === 'history' && 'Histórico de Compras'}
+                  {activeTab === 'prices' && 'Preços & Frequentes'}
+                </h1>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+                  Olá, <strong className="text-slate-700 dark:text-slate-200">{firstName}</strong> ·{' '}
+                  {activeTab === 'lists' &&
+                    'Monte e organize suas listas aqui; finalize a compra no app quando estiver no mercado'}
+                  {activeTab === 'markets' &&
+                    'Encontre supermercados próximos, acesse tabloides e extraia ofertas de encartes com IA'}
+                  {activeTab === 'history' &&
+                    'Acompanhe seus gastos anteriores e duplique compras para novas listas'}
+                  {activeTab === 'prices' &&
+                    'Compare o menor, último e preço médio dos produtos que você mais compra'}
+                </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setIsSettingsOpen(true)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                    hasGeminiKey
+                      ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300'
+                      : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                  }`}
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                  {hasGeminiKey ? 'Gemini IA ativo' : 'Configurar API Key'}
+                </button>
+
                 <button
                   type="button"
                   onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
@@ -929,7 +939,7 @@ export default function App() {
                     setEditingItem(null)
                     setIsItemModalOpen(true)
                   }}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-emerald-600/25 transition hover:bg-emerald-500"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-emerald-600/25 transition hover:from-emerald-500 hover:to-teal-500"
                 >
                   <Sparkles className="h-4 w-4" />
                   Adicionar produto
@@ -938,91 +948,85 @@ export default function App() {
             </div>
           </section>
 
-          {syncError && (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-400">
-              {syncError}
-            </div>
-          )}
-
-          {/* 4 KPI Cards */}
+          {/* 4 KPI Cards com paleta moderna */}
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-[#0d1424]">
+            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-emerald-50/40 p-5 dark:border-emerald-500/15 dark:from-[#0e1726] dark:to-[#0c1d22]">
               <div className="flex items-start justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Total da lista ativa
+                  Estimativa da lista
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-white">
-                  <ShoppingCart className="h-4.5 w-4.5" />
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-500/25">
+                  <ShoppingBag className="h-4.5 w-4.5" />
                 </span>
               </div>
               <p className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">
                 {formatCurrency(activeListStats.total)}
               </p>
-              <p className="mt-1.5 text-xs font-medium text-emerald-500">
+              <p className="mt-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
                 {currentSession ? currentSession.list_name : 'Nenhuma lista ativa'}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-[#0d1424]">
+            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-sky-50/40 p-5 dark:border-sky-500/15 dark:from-[#0e1726] dark:to-[#0c1829]">
               <div className="flex items-start justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Itens no carrinho
+                  Produtos planejados
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500 text-white">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-sm shadow-sky-500/25">
                   <ListChecks className="h-4.5 w-4.5" />
                 </span>
               </div>
               <p className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">
-                {activeListStats.checkedCount} / {activeListStats.totalItems}
+                {activeListStats.totalItems} {activeListStats.totalItems === 1 ? 'item' : 'itens'}
               </p>
-              <p className="mt-1.5 text-xs font-medium text-blue-400">
-                {activeListStats.pendingCount}{' '}
-                {activeListStats.pendingCount === 1 ? 'item faltando' : 'itens faltando'}
+              <p className="mt-1.5 text-xs font-medium text-sky-600 dark:text-sky-400">
+                Em {activeListStats.categoriesCount}{' '}
+                {activeListStats.categoriesCount === 1 ? 'categoria' : 'categorias'}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-[#0d1424]">
+            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-indigo-50/40 p-5 dark:border-indigo-500/15 dark:from-[#0e1726] dark:to-[#13142b]">
               <div className="flex items-start justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  Histórico total
+                  Histórico de compras
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500 text-white">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-500/25">
                   <History className="h-4.5 w-4.5" />
                 </span>
               </div>
               <p className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">
                 {formatCurrency(historySummary.totalSpent)}
               </p>
-              <p className="mt-1.5 text-xs font-medium text-violet-400">
+              <p className="mt-1.5 text-xs font-medium text-indigo-600 dark:text-indigo-400">
                 {completedSessions.length}{' '}
-                {completedSessions.length === 1 ? 'compra concluída' : 'compras concluídas'}
+                {completedSessions.length === 1 ? 'compra finalizada' : 'compras finalizadas'}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-[#0d1424]">
+            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-amber-50/40 p-5 dark:border-amber-500/15 dark:from-[#0e1726] dark:to-[#1e1812]">
               <div className="flex items-start justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Ofertas & Preços
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-white">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-sm shadow-amber-500/25">
                   <Tag className="h-4.5 w-4.5" />
                 </span>
               </div>
               <p className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">
                 {snapshot.savedOffers.length} ofertas
               </p>
-              <p className="mt-1.5 text-xs font-medium text-amber-400">
-                {monitoredPrices.length} produtos com histórico de preço
+              <p className="mt-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+                {monitoredPrices.length} produtos monitorados
               </p>
             </div>
           </section>
 
-          {/* CONTEÚDO POR ABA */}
+          {/* ABA 1: MINHAS LISTAS (Grid moderno de cards agrupados por categoria) */}
           {activeTab === 'lists' && (
             <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-7 xl:col-span-8">
-                {/* Seletor de listas ativas */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/80 dark:bg-[#0d1424]">
+                {/* Barra de seleção de lista + busca */}
+                <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/80 dark:bg-[#0d1424] sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap items-center gap-2">
                     {activeSessions.length === 0 ? (
                       <span className="text-xs text-slate-400">
@@ -1039,8 +1043,8 @@ export default function App() {
                           }}
                           className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                             currentSession?.id === s.id
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                              ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-xs'
+                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800/90 dark:text-slate-300 dark:hover:bg-slate-700'
                           }`}
                         >
                           <Store className="h-3.5 w-3.5" />
@@ -1050,140 +1054,169 @@ export default function App() {
                     )}
                   </div>
 
-                  {currentSession && currentSessionItems.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleCompleteSession}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-500"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Finalizar compra
-                    </button>
-                  )}
-                </div>
-
-                {/* Lista de produtos */}
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-[#0d1424]">
-                  <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-                        {currentSession
-                          ? `${currentSession.list_name} · ${currentSession.store_name}`
-                          : 'Itens da lista'}
-                      </h2>
-                      {selectedCategory && (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedCategory(null)}
-                          className="mt-1 text-xs font-medium text-emerald-500 hover:underline"
-                        >
-                          Filtrando por {selectedCategory} (limpar)
-                        </button>
-                      )}
-                    </div>
-
+                  <div className="relative w-full sm:w-60">
+                    <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
                     <input
                       type="text"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      placeholder="Buscar produto..."
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white sm:w-56"
+                      placeholder="Buscar na lista..."
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
                     />
                   </div>
-
-                  {filteredCurrentItems.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-200 py-12 text-center dark:border-slate-800">
-                      <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-                        Nenhum produto nesta lista ainda
-                      </p>
-                      <p className="mt-1 text-xs text-slate-400">
-                        Clique em &ldquo;Adicionar produto&rdquo; ou atualize do celular.
-                      </p>
-                    </div>
-                  ) : (
-                    <ul className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                      {filteredCurrentItems.map((item, idx) => {
-                        const isChecked = Boolean(item.checked)
-                        const subtotal = (Number(item.price) || 0) * (Number(item.quantity) || 1)
-                        return (
-                          <li
-                            key={item.uuid || `${item.product_name}-${idx}`}
-                            className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
-                          >
-                            <div className="flex min-w-0 items-start gap-3">
-                              <button
-                                type="button"
-                                onClick={() => handleToggleItemChecked(item.uuid, idx)}
-                                className="mt-0.5 shrink-0 text-slate-400 hover:text-emerald-500"
-                              >
-                                {isChecked ? (
-                                  <CheckCircle2 className="h-5 w-5 text-emerald-500" />
-                                ) : (
-                                  <Circle className="h-5 w-5" />
-                                )}
-                              </button>
-
-                              <div className="min-w-0">
-                                <p
-                                  className={`truncate text-sm font-semibold ${
-                                    isChecked
-                                      ? 'text-slate-400 line-through dark:text-slate-500'
-                                      : 'text-slate-900 dark:text-white'
-                                  }`}
-                                >
-                                  {item.product_name}
-                                  {item.brand ? (
-                                    <span className="ml-1.5 font-normal text-slate-500">
-                                      ({item.brand})
-                                    </span>
-                                  ) : null}
-                                </p>
-                                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-                                  <span
-                                    className="rounded-full px-2 py-0.5 text-[10px] font-semibold text-white"
-                                    style={{ backgroundColor: getCategoryColor(item.category) }}
-                                  >
-                                    {item.category || 'Outros'}
-                                  </span>
-                                  <span className="text-slate-500 dark:text-slate-400">
-                                    {item.quantity} {item.unit || 'un'}
-                                    {item.price > 0 ? ` × ${formatCurrency(item.price)}` : ''}
-                                  </span>
-                                  {item.notes && (
-                                    <span className="text-slate-400">· {item.notes}</span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="flex shrink-0 items-center gap-2">
-                              <span className="text-sm font-bold text-slate-900 dark:text-white">
-                                {subtotal > 0 ? formatCurrency(subtotal) : '—'}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingItem(item)
-                                  setIsItemModalOpen(true)
-                                }}
-                                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
-                              >
-                                <Pencil className="h-4 w-4" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteItem(item)}
-                                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/10 hover:text-rose-500"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
                 </div>
+
+                {/* Chips rápidos de filtro por categoria */}
+                {currentListCategoryEntries.length > 1 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCategory(null)}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                        selectedCategory === null
+                          ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                          : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-[#0d1424] dark:text-slate-300 dark:ring-slate-800'
+                      }`}
+                    >
+                      Todas ({currentSessionItems.length})
+                    </button>
+                    {currentListCategoryEntries.map((entry) => {
+                      const active = selectedCategory === entry.category
+                      const color = getCategoryColor(entry.category)
+                      return (
+                        <button
+                          key={entry.category}
+                          type="button"
+                          onClick={() => setSelectedCategory(active ? null : entry.category)}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
+                            active
+                              ? 'text-white shadow-xs'
+                              : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-[#0d1424] dark:text-slate-300 dark:ring-slate-800'
+                          }`}
+                          style={active ? { backgroundColor: color } : undefined}
+                        >
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: active ? '#ffffff' : color }}
+                          />
+                          {entry.category} ({entry.count})
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+
+                {/* Grid agrupado por categoria (sem listão interminável) */}
+                {groupedItemsByCategory.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center dark:border-slate-800 dark:bg-[#0d1424]">
+                    <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                      Nenhum produto nesta lista ainda
+                    </p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      Clique em &ldquo;Adicionar produto&rdquo; ou escolha itens nas abas de Ofertas e Preços.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    {groupedItemsByCategory.map(([catName, catItems]) => {
+                      const color = getCategoryColor(catName)
+                      const catTotal = catItems.reduce(
+                        (s, it) => s + (Number(it.price) || 0) * (Number(it.quantity) || 1),
+                        0,
+                      )
+
+                      return (
+                        <div
+                          key={catName}
+                          className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800/80 dark:bg-[#0d1424]"
+                        >
+                          <div className="mb-3.5 flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800/80">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className="h-3 w-3 rounded-full"
+                                style={{ backgroundColor: color }}
+                              />
+                              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                                {catName}
+                              </h3>
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                                {catItems.length}
+                              </span>
+                            </div>
+                            {catTotal > 0 && (
+                              <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                {formatCurrency(catTotal)}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
+                            {catItems.map((item, idx) => {
+                              const subtotal =
+                                (Number(item.price) || 0) * (Number(item.quantity) || 1)
+                              return (
+                                <div
+                                  key={item.uuid || `${item.product_name}-${idx}`}
+                                  className="group flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 transition hover:border-emerald-400/50 hover:bg-white dark:border-slate-800/80 dark:bg-[#090f1d] dark:hover:border-emerald-500/35 dark:hover:bg-[#0f172a]"
+                                >
+                                  <ProductAvatar
+                                    productName={item.product_name}
+                                    brand={item.brand}
+                                    category={item.category}
+                                    imageUri={item.image_uri}
+                                    size="md"
+                                  />
+
+                                  <div className="min-w-0 flex-1">
+                                    <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                                      {item.product_name}
+                                    </p>
+                                    <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                                      {item.brand ? `${item.brand} · ` : ''}
+                                      {item.quantity} {item.unit || 'un'}
+                                      {item.price > 0 ? ` × ${formatCurrency(item.price)}` : ''}
+                                    </p>
+                                    {item.notes && (
+                                      <p className="mt-0.5 truncate text-[10px] text-slate-400">
+                                        {item.notes}
+                                      </p>
+                                    )}
+                                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                                      <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
+                                        {subtotal > 0 ? formatCurrency(subtotal) : 'Sem preço'}
+                                      </span>
+                                      <div className="flex items-center gap-0.5 opacity-80 transition group-hover:opacity-100">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setEditingItem(item)
+                                            setIsItemModalOpen(true)
+                                          }}
+                                          className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-white"
+                                          title="Editar"
+                                        >
+                                          <Pencil className="h-3.5 w-3.5" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteItem(item)}
+                                          className="rounded-lg p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-500"
+                                          title="Remover"
+                                        >
+                                          <Trash2 className="h-3.5 w-3.5" />
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="lg:sticky lg:top-6 lg:col-span-5 xl:col-span-4">
@@ -1197,6 +1230,251 @@ export default function App() {
             </div>
           )}
 
+          {/* ABA 2: MERCADOS & OFERTAS (GPS + Portais Oficiais + Leitor de Encarte IA + Ofertas Salvas) */}
+          {activeTab === 'markets' && (
+            <div className="space-y-6">
+              {/* Bloco 1: Localizar mercados próximos + Extrair Encarte IA */}
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-sky-50/60 p-5 dark:border-sky-500/20 dark:from-[#0d1424] dark:to-[#0c1a2e]">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-500 text-white shadow-sm shadow-sky-500/30">
+                        <MapPin className="h-5 w-5" />
+                      </span>
+                      <div>
+                        <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                          Localizar mercados próximos
+                        </h2>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Usa sua localização para encontrar supermercados e atacarejos por perto
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={loadingMarkets}
+                      onClick={handleLocateMarkets}
+                      className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-sky-500 disabled:opacity-60"
+                    >
+                      {loadingMarkets ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Navigation className="h-4 w-4" />
+                      )}
+                      Localizar agora
+                    </button>
+                  </div>
+
+                  {marketsError && (
+                    <p className="mt-3 text-xs font-medium text-rose-500">{marketsError}</p>
+                  )}
+
+                  {nearbyMarkets.length > 0 && (
+                    <div className="mt-4 grid max-h-72 grid-cols-1 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                      {nearbyMarkets.map((m) => (
+                        <div
+                          key={m.id}
+                          className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-[#070c18]"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                              {m.name}
+                            </p>
+                            <span className="shrink-0 rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-600 dark:text-sky-400">
+                              {m.distanceKm.toFixed(1).replace('.', ',')} km
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                            {m.category} · {m.address}
+                          </p>
+                          <div className="mt-2.5 flex items-center gap-2">
+                            <a
+                              href={m.mapsUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 rounded-lg bg-sky-600/15 px-2.5 py-1 text-[11px] font-semibold text-sky-600 hover:bg-sky-600/25 dark:text-sky-400"
+                            >
+                              Rota Maps
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                            <a
+                              href={m.offersSearchUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-600 hover:bg-emerald-600/25 dark:text-emerald-400"
+                            >
+                              Ver ofertas
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Leitor de encarte com Gemini IA */}
+                <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-indigo-50/60 p-5 dark:border-indigo-500/20 dark:from-[#0d1424] dark:to-[#141430]">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm shadow-indigo-500/30">
+                        <Camera className="h-5 w-5" />
+                      </span>
+                      <div>
+                        <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                          Capturar ofertas de encarte (IA)
+                        </h2>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Envie uma foto ou print de folheto para extrair os preços automaticamente
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={analyzingFlyer}
+                      onClick={() => {
+                        if (!hasGeminiKey) {
+                          setIsSettingsOpen(true)
+                          return
+                        }
+                        flyerInputRef.current?.click()
+                      }}
+                      className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
+                    >
+                      {analyzingFlyer ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-4 w-4" />
+                      )}
+                      {analyzingFlyer
+                        ? 'Lendo encarte...'
+                        : hasGeminiKey
+                          ? 'Enviar encarte'
+                          : 'Configurar API Key'}
+                    </button>
+                    <input
+                      ref={flyerInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFlyerUpload}
+                      className="hidden"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Portais Oficiais de Ofertas */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-[#0d1424]">
+                <h2 className="mb-3.5 text-base font-bold text-slate-900 dark:text-white">
+                  Portais oficiais de ofertas e tabloides
+                </h2>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                  {OFFER_PORTALS.map((portal) => (
+                    <a
+                      key={portal.id}
+                      href={portal.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-[#090f1d] dark:hover:border-slate-700"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className="rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white"
+                            style={{ backgroundColor: portal.accentColor }}
+                          >
+                            {portal.badgeText}
+                          </span>
+                          <ExternalLink className="h-3.5 w-3.5 text-slate-400 transition group-hover:text-emerald-500" />
+                        </div>
+                        <p className="mt-2.5 text-sm font-bold text-slate-900 dark:text-white">
+                          {portal.shortName}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                          {portal.subtitle}
+                        </p>
+                      </div>
+                      <span className="mt-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                        {portal.regionTag}
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+
+              {/* Ofertas Salvas com fotos reais */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-[#0d1424]">
+                <h2 className="mb-4 text-base font-bold text-slate-900 dark:text-white">
+                  Ofertas salvas ({snapshot.savedOffers.length})
+                </h2>
+                {snapshot.savedOffers.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-slate-500">
+                    Nenhuma oferta salva ainda. Envie um encarte acima ou salve ofertas pelo app.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                    {snapshot.savedOffers.map((offer, idx) => (
+                      <div
+                        key={`${offer.product_name}-${idx}`}
+                        className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#090f1d]"
+                      >
+                        <div className="flex items-start gap-3">
+                          <ProductAvatar
+                            productName={offer.product_name}
+                            brand={offer.brand}
+                            category={inferCategoryFromName(offer.product_name)}
+                            imageUri={offer.image_uri}
+                            size="md"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                              {offer.store_name}
+                            </span>
+                            <p className="mt-1.5 line-clamp-2 text-sm font-bold text-slate-900 dark:text-white">
+                              {offer.product_name}
+                            </p>
+                            {offer.brand && <p className="text-xs text-slate-400">{offer.brand}</p>}
+                            <p className="mt-1.5 text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
+                              {formatCurrency(offer.price)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="mt-3.5 flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleQuickAddToCurrentList(
+                                offer.product_name,
+                                offer.brand,
+                                inferCategoryFromName(offer.product_name),
+                                offer.price,
+                                offer.image_uri,
+                              )
+                            }
+                            className="flex-1 rounded-xl bg-emerald-600 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+                          >
+                            + Adicionar à lista
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteOffer(offer)}
+                            className="rounded-xl bg-rose-500/10 p-2 text-rose-500 hover:bg-rose-500/20"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ABA 3: HISTÓRICO */}
           {activeTab === 'history' && (
             <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
               <div className="space-y-3 lg:col-span-7 xl:col-span-8">
@@ -1226,7 +1504,8 @@ export default function App() {
                               {session.store_name || session.list_name}
                             </h3>
                             <p className="text-xs text-slate-500 dark:text-slate-400">
-                              {session.list_name} · {formatShortDate(session.completed_at || session.created_at)} ·{' '}
+                              {session.list_name} ·{' '}
+                              {formatShortDate(session.completed_at || session.created_at)} ·{' '}
                               {stats.count} itens
                             </p>
                           </div>
@@ -1239,10 +1518,9 @@ export default function App() {
                               type="button"
                               onClick={() => handleDuplicateSessionToActive(session)}
                               className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                              title="Repetir esta compra como nova lista"
                             >
                               <Copy className="h-3.5 w-3.5" />
-                              Repetir
+                              Repetir lista
                             </button>
                             <button
                               type="button"
@@ -1257,24 +1535,33 @@ export default function App() {
                         </div>
 
                         {isExpanded && (
-                          <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-100 pt-3 dark:divide-slate-800 dark:border-slate-800">
+                          <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-slate-100 pt-4 dark:border-slate-800 sm:grid-cols-2">
                             {sessionItems.map((it, idx) => (
-                              <li
+                              <div
                                 key={it.uuid || idx}
-                                className="flex items-center justify-between py-2 text-xs"
+                                className="flex items-center gap-2.5 rounded-xl bg-slate-50 p-2.5 dark:bg-[#090f1d]"
                               >
-                                <span className="text-slate-700 dark:text-slate-200">
-                                  <strong>{it.product_name}</strong>{' '}
-                                  <span className="text-slate-400">
-                                    ({it.quantity} {it.unit})
-                                  </span>
-                                </span>
-                                <span className="font-semibold text-slate-900 dark:text-white">
+                                <ProductAvatar
+                                  productName={it.product_name}
+                                  brand={it.brand}
+                                  category={it.category}
+                                  imageUri={it.image_uri}
+                                  size="sm"
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
+                                    {it.product_name}
+                                  </p>
+                                  <p className="text-[11px] text-slate-400">
+                                    {it.quantity} {it.unit}
+                                  </p>
+                                </div>
+                                <span className="text-xs font-bold text-slate-900 dark:text-white">
                                   {formatCurrency((it.price || 0) * (it.quantity || 1))}
                                 </span>
-                              </li>
+                              </div>
                             ))}
-                          </ul>
+                          </div>
                         )}
                       </div>
                     )
@@ -1285,7 +1572,7 @@ export default function App() {
               <div className="lg:sticky lg:top-6 lg:col-span-5 xl:col-span-4">
                 <CategoryDonutChart
                   title="Histórico por categoria"
-                  subtitle="Distribuição de gastos nas compras concluídas"
+                  subtitle="Distribuição de gastos nas compras finalizadas"
                   entries={historySummary.categoryEntries}
                   selectedCategory={selectedCategory}
                   onSelectCategory={setSelectedCategory}
@@ -1294,9 +1581,10 @@ export default function App() {
             </div>
           )}
 
+          {/* ABA 4: PREÇOS & FREQUENTES com fotos reais */}
           {activeTab === 'prices' && (
             <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-[#0d1424]">
-              <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-white">
+              <h2 className="mb-4 text-base font-bold text-slate-900 dark:text-white">
                 Produtos frequentes e histórico de preços
               </h2>
               {monitoredPrices.length === 0 ? (
@@ -1304,25 +1592,35 @@ export default function App() {
                   Adicione preços aos produtos para acompanhar o menor e o preço médio.
                 </p>
               ) : (
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                   {monitoredPrices.map((p) => (
                     <div
                       key={`${p.productName}-${p.brand}`}
-                      className="flex flex-col justify-between rounded-xl border border-slate-200 p-4 dark:border-slate-800"
+                      className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#090f1d]"
                     >
                       <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <p className="text-sm font-bold text-slate-900 dark:text-white">
-                              {p.productName}
-                            </p>
+                        <div className="flex items-start gap-3">
+                          <ProductAvatar
+                            productName={p.productName}
+                            brand={p.brand}
+                            category={p.category}
+                            imageUri={p.imageUri}
+                            size="md"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="line-clamp-2 text-sm font-bold text-slate-900 dark:text-white">
+                                {p.productName}
+                              </p>
+                              <span className="shrink-0 rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                {p.count}x
+                              </span>
+                            </div>
                             {p.brand && <p className="text-xs text-slate-400">{p.brand}</p>}
                           </div>
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                            {p.count}x
-                          </span>
                         </div>
-                        <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-slate-50 p-2.5 text-center dark:bg-[#070c18]">
+
+                        <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-white p-2.5 text-center dark:bg-[#0d1424]">
                           <div>
                             <p className="text-[10px] text-slate-400">Último</p>
                             <p className="text-xs font-bold text-slate-900 dark:text-white">
@@ -1337,7 +1635,7 @@ export default function App() {
                           </div>
                           <div>
                             <p className="text-[10px] text-slate-400">Médio</p>
-                            <p className="text-xs font-bold text-blue-400">
+                            <p className="text-xs font-bold text-sky-400">
                               {formatCurrency(p.avgPrice)}
                             </p>
                           </div>
@@ -1352,72 +1650,14 @@ export default function App() {
                             p.brand,
                             p.category,
                             p.latestPrice,
+                            p.imageUri,
                           )
                         }
-                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600/15 py-2 text-xs font-semibold text-emerald-600 hover:bg-emerald-600/25 dark:text-emerald-400"
+                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600/15 py-2 text-xs font-semibold text-emerald-600 hover:bg-emerald-600/25 dark:text-emerald-400"
                       >
                         <Plus className="h-3.5 w-3.5" />
-                        Adicionar à lista ativa
+                        Adicionar à lista
                       </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {activeTab === 'offers' && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-[#0d1424]">
-              <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-white">
-                Ofertas salvas ({snapshot.savedOffers.length})
-              </h2>
-              {snapshot.savedOffers.length === 0 ? (
-                <p className="py-10 text-center text-sm text-slate-500">
-                  Nenhuma oferta salva sincronizada do aplicativo ainda.
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                  {snapshot.savedOffers.map((offer, idx) => (
-                    <div
-                      key={`${offer.product_name}-${idx}`}
-                      className="flex flex-col justify-between rounded-xl border border-slate-200 p-4 dark:border-slate-800"
-                    >
-                      <div>
-                        <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-500">
-                          {offer.store_name}
-                        </span>
-                        <p className="mt-2 text-sm font-bold text-slate-900 dark:text-white">
-                          {offer.product_name}
-                        </p>
-                        {offer.brand && <p className="text-xs text-slate-400">{offer.brand}</p>}
-                        <p className="mt-2 text-lg font-extrabold text-emerald-500">
-                          {formatCurrency(offer.price)}
-                        </p>
-                      </div>
-
-                      <div className="mt-3 flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleQuickAddToCurrentList(
-                              offer.product_name,
-                              offer.brand,
-                              'Outros',
-                              offer.price,
-                            )
-                          }
-                          className="flex-1 rounded-lg bg-emerald-600 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
-                        >
-                          + Lista ativa
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteOffer(offer)}
-                          className="rounded-lg bg-rose-500/10 p-2 text-rose-500 hover:bg-rose-500/20"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
                     </div>
                   ))}
                 </div>
@@ -1442,6 +1682,15 @@ export default function App() {
         isOpen={isNewListOpen}
         onClose={() => setIsNewListOpen(false)}
         onCreate={handleCreateList}
+      />
+
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        onSaved={(hasKey) => {
+          setHasGeminiKey(hasKey)
+          showToast(hasKey ? 'Chave Gemini API salva!' : 'Chave Gemini removida.')
+        }}
       />
 
       {authSession && (
