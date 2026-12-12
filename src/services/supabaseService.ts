@@ -27,6 +27,25 @@ export interface AuthSession {
   profile: UserProfile | null
 }
 
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit,
+  timeoutMs = 8000,
+): Promise<Response> {
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(url, { ...options, signal: controller.signal })
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error('Tempo esgotado ao conectar ao Supabase.')
+    }
+    throw new Error('Sem resposta do Supabase no momento.')
+  } finally {
+    window.clearTimeout(timer)
+  }
+}
+
 function baseHeaders(accessToken?: string): Record<string, string> {
   const headers: Record<string, string> = {
     apikey: SUPABASE_PUBLISHABLE_KEY,
@@ -149,11 +168,20 @@ export async function refreshAccessTokenIfNeeded(
   if (Date.now() < session.expiresAt - 120_000) return session
   if (!session.refreshToken) return session
 
-  const resp = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
-    method: 'POST',
-    headers: baseHeaders(),
-    body: JSON.stringify({ refresh_token: session.refreshToken }),
-  })
+  let resp: Response
+  try {
+    resp = await fetchWithTimeout(
+      `${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,
+      {
+        method: 'POST',
+        headers: baseHeaders(),
+        body: JSON.stringify({ refresh_token: session.refreshToken }),
+      },
+      7000,
+    )
+  } catch {
+    return session
+  }
   if (!resp.ok) return session
   const data = await resp.json()
   const updated: AuthSession = {
@@ -168,12 +196,18 @@ export async function refreshAccessTokenIfNeeded(
 
 export async function fetchMyProfile(session: AuthSession): Promise<UserProfile | null> {
   const fresh = await refreshAccessTokenIfNeeded(session)
-  const resp = await fetch(
-    `${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(
-      fresh.userId,
-    )}&select=id,email,full_name,role,is_active,created_at`,
-    { method: 'GET', headers: baseHeaders(fresh.accessToken) },
-  )
+  let resp: Response
+  try {
+    resp = await fetchWithTimeout(
+      `${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(
+        fresh.userId,
+      )}&select=id,email,full_name,role,is_active,created_at`,
+      { method: 'GET', headers: baseHeaders(fresh.accessToken) },
+      7000,
+    )
+  } catch {
+    return fresh.profile
+  }
   if (!resp.ok) return fresh.profile
   const rows = await resp.json()
   if (!Array.isArray(rows) || rows.length === 0) return null
@@ -337,11 +371,12 @@ export async function downloadComprasCloudBackup(
   session: AuthSession,
 ): Promise<{ found: boolean; updatedAt: string | null; snapshot: LocalBackupSnapshot | null }> {
   const fresh = await refreshAccessTokenIfNeeded(session)
-  const resp = await fetch(
+  const resp = await fetchWithTimeout(
     `${SUPABASE_URL}/rest/v1/user_backups?user_id=eq.${encodeURIComponent(
       fresh.userId,
     )}&select=payload,updated_at`,
     { method: 'GET', headers: baseHeaders(fresh.accessToken) },
+    9000,
   )
   if (!resp.ok) {
     throw new Error(await parseError(resp, 'Não foi possível buscar os dados do SWR Compras.'))
@@ -378,7 +413,7 @@ export async function uploadComprasCloudBackup(
     version: 1,
     exportedAt: nowIso,
   }
-  const resp = await fetch(
+  const resp = await fetchWithTimeout(
     `${SUPABASE_URL}/rest/v1/user_backups?on_conflict=user_id`,
     {
       method: 'POST',
@@ -392,6 +427,7 @@ export async function uploadComprasCloudBackup(
         updated_at: nowIso,
       }),
     },
+    10000,
   )
   if (!resp.ok) {
     throw new Error(await parseError(resp, 'Não foi possível salvar no Supabase.'))
