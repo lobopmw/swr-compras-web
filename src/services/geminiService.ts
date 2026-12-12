@@ -1,5 +1,5 @@
 const GEMINI_API_KEY_STORAGE = 'swr_compras_web_gemini_api_key_v1'
-const GEMINI_MODEL = 'gemini-2.5-flash'
+const GEMINI_MODEL = 'gemini-3.5-flash-lite'
 const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`
 
 export function loadGeminiApiKey(): string {
