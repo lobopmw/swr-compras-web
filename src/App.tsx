@@ -1,5 +1,6 @@
 import {
   Camera,
+  ChevronDown,
   Copy,
   ExternalLink,
   GraduationCap,
@@ -103,6 +104,11 @@ export default function App() {
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false)
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [openSidebarSection, setOpenSidebarSection] = useState<
+    'sistema' | 'ecossistema' | null
+  >(null)
+  const toggleSidebarSection = (sec: 'sistema' | 'ecossistema') =>
+    setOpenSidebarSection((cur) => (cur === sec ? null : sec))
   const [toast, setToast] = useState<string | null>(null)
 
   const flyerInputRef = useRef<HTMLInputElement>(null)
@@ -662,9 +668,9 @@ export default function App() {
   ]
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between p-4">
-      <div className="space-y-6">
-        <div className="flex items-center justify-between px-1 pt-1">
+    <div className="flex h-full flex-col justify-between p-3">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex items-center justify-between px-1">
           <SwrComprasLogo />
           <button
             type="button"
@@ -676,10 +682,10 @@ export default function App() {
         </div>
 
         <div>
-          <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500">
+          <p className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500">
             Navegação
           </p>
-          <nav className="space-y-1">
+          <nav className="space-y-0.5">
             {navItems.map((item) => {
               const Icon = item.icon
               const isActive = activeTab === item.id
@@ -692,97 +698,130 @@ export default function App() {
                     setSelectedCategory(null)
                     setIsMobileMenuOpen(false)
                   }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm transition ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[13px] transition ${
                     isActive
                       ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 font-semibold text-emerald-600 ring-1 ring-emerald-500/25 dark:text-emerald-300'
                       : 'font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white'
                   }`}
                 >
-                  <span className="flex items-center gap-3">
+                  <span className="flex items-center gap-2.5">
                     <Icon className="h-4 w-4" />
                     {item.label}
                   </span>
                   {item.badge !== undefined && item.badge > 0 && (
-                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                       {item.badge}
                     </span>
                   )}
                 </button>
               )
             })}
-
-            <button
-              type="button"
-              onClick={() => {
-                setIsSettingsOpen(true)
-                setIsMobileMenuOpen(false)
-              }}
-              className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white"
-            >
-              <span className="flex items-center gap-3">
-                <Settings className="h-4 w-4 text-indigo-400" />
-                Configurações (IA)
-              </span>
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  hasGeminiKey ? 'bg-emerald-500' : 'bg-amber-400'
-                }`}
-              />
-            </button>
-
-            {authSession?.profile?.role === 'admin' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsAdminModalOpen(true)
-                  setIsMobileMenuOpen(false)
-                }}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white"
-              >
-                <Shield className="h-4 w-4 text-emerald-500" />
-                Usuários (Admin)
-              </button>
-            )}
           </nav>
         </div>
 
-        {/* Ecossistema SWR */}
-        <div>
-          <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500">
-            Ecossistema SWR
-          </p>
-          <div className="space-y-1.5">
-            <a
-              href="https://lobopmw.github.io/swr-financas/"
-              className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-600 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-300 dark:hover:border-blue-500/40 dark:hover:text-blue-400"
+        {/* Submenus recolhíveis */}
+        <div className="space-y-1 border-t border-slate-200/70 pt-2 dark:border-slate-800/70">
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleSidebarSection('sistema')}
+              className="flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white"
             >
               <span className="flex items-center gap-2">
-                <Wallet className="h-4 w-4 text-blue-500" />
-                Abrir SWR Finanças
+                <Settings className="h-3.5 w-3.5 text-indigo-400" />
+                Sistema
               </span>
-              <ExternalLink className="h-3.5 w-3.5 opacity-60" />
-            </a>
-            <a
-              href="https://lobopmw.github.io/swr-aprovacao-web/"
-              className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-amber-400 hover:text-amber-600 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-300 dark:hover:border-amber-500/40 dark:hover:text-amber-400"
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${
+                  openSidebarSection === 'sistema' ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+            {openSidebarSection === 'sistema' && (
+              <div className="mt-0.5 ml-3 space-y-0.5 border-l border-slate-200 pl-2 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSettingsOpen(true)
+                    setIsMobileMenuOpen(false)
+                  }}
+                  className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white"
+                >
+                  <span className="flex items-center gap-2">
+                    <Settings className="h-3.5 w-3.5 text-indigo-400" />
+                    Configurações (IA)
+                  </span>
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      hasGeminiKey ? 'bg-emerald-500' : 'bg-amber-400'
+                    }`}
+                  />
+                </button>
+                {authSession?.profile?.role === 'admin' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAdminModalOpen(true)
+                      setIsMobileMenuOpen(false)
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white"
+                  >
+                    <Shield className="h-3.5 w-3.5 text-emerald-500" />
+                    Usuários (Admin)
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleSidebarSection('ecossistema')}
+              className="flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white"
             >
               <span className="flex items-center gap-2">
-                <GraduationCap className="h-4 w-4 text-amber-500" />
-                Abrir SWR Aprovação
+                <ExternalLink className="h-3.5 w-3.5 text-emerald-500" />
+                Ecossistema SWR
               </span>
-              <ExternalLink className="h-3.5 w-3.5 opacity-60" />
-            </a>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${
+                  openSidebarSection === 'ecossistema' ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+            {openSidebarSection === 'ecossistema' && (
+              <div className="mt-1 ml-3 space-y-1 border-l border-slate-200 pl-2 dark:border-slate-800">
+                <a
+                  href="https://lobopmw.github.io/swr-financas/"
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-600 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-300 dark:hover:border-blue-500/40 dark:hover:text-blue-400"
+                >
+                  <span className="flex items-center gap-2">
+                    <Wallet className="h-3.5 w-3.5 text-blue-500" />
+                    SWR Finanças
+                  </span>
+                  <ExternalLink className="h-3 w-3 opacity-60" />
+                </a>
+                <a
+                  href="https://lobopmw.github.io/swr-aprovacao-web/"
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-amber-400 hover:text-amber-600 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-300 dark:hover:border-amber-500/40 dark:hover:text-amber-400"
+                >
+                  <span className="flex items-center gap-2">
+                    <GraduationCap className="h-3.5 w-3.5 text-amber-500" />
+                    SWR Aprovação
+                  </span>
+                  <ExternalLink className="h-3 w-3 opacity-60" />
+                </a>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Rodapé da sidebar */}
-      <div className="space-y-3 pt-4">
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800/80 dark:bg-[#0d1424]">
-          <p className="mb-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-            Resumo rápido
-          </p>
-          <div className="space-y-1.5 text-xs">
+      {/* Rodapé da sidebar compacto */}
+      <div className="space-y-2 pt-2.5">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800/80 dark:bg-[#0d1424]">
+          <div className="space-y-1 text-[11px]">
             <div className="flex items-center justify-between">
               <span className="text-slate-500 dark:text-slate-400">Listas abertas</span>
               <span className="font-semibold text-slate-900 dark:text-white">
