@@ -13,6 +13,9 @@ export type ProductUnit = 'un' | 'kg' | 'L' | 'pct' | 'cx'
 
 export interface BackupSession {
   id: number
+  /** Identidade estável entre aparelhos (opcional; gerada na sincronização). */
+  uuid?: string | null
+  updated_at?: string | null
   list_name: string
   store_name: string
   status: 'active' | 'completed' | string
@@ -24,6 +27,8 @@ export interface BackupSession {
 
 export interface BackupItem {
   uuid: string | null
+  /** Última alteração (ISO). Usado para decidir conflitos na sincronização. */
+  updated_at?: string | null
   session_id: number
   product_name: string
   brand: string
@@ -38,6 +43,7 @@ export interface BackupItem {
 }
 
 export interface BackupOffer {
+  uuid?: string | null
   store_name: string
   product_name: string
   brand: string

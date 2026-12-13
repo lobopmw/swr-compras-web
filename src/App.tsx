@@ -61,6 +61,10 @@ import {
 } from './services/storesService'
 import {
   downloadComprasCloudBackup,
+  getComprasCloudUpdatedAt,
+  loadComprasSyncBase,
+  putComprasCloudBackup,
+  saveComprasSyncBase,
   fetchMyProfile,
   getStoredAuthSession,
   loadAvatar,
@@ -71,7 +75,6 @@ import {
   saveTheme,
   signOutAccount,
   updateMyFullName,
-  uploadComprasCloudBackup,
   type AuthSession,
   setMyGeminiKey,
 } from './services/supabaseService'
@@ -87,6 +90,7 @@ import {
   type LocalBackupSnapshot,
 } from './types/compras'
 import { cropProductsFromFlyer } from './utils/imageCrop'
+import { runSync, snapshotFingerprint, type SyncIO } from './services/syncMerge'
 
 type ActiveTab = 'lists' | 'markets' | 'history' | 'prices'
 
@@ -141,9 +145,10 @@ export default function App() {
 
   const flyerInputRef = useRef<HTMLInputElement>(null)
   const initialPullDoneRef = useRef(false)
-  const skipNextUploadRef = useRef(false)
-  const lastSyncedAtRef = useRef<string | null>(null)
-  const isUploadingRef = useRef(false)
+  // Sincronização com a nuvem (mesclagem; nunca sobrescreve às cegas)
+  const snapshotRef = useRef(snapshot)
+  const syncRunningRef = useRef(false)
+  const syncPendingRef = useRef(false)
 
   const showToast = useCallback((msg: string) => {
     setToast(msg)
@@ -199,74 +204,76 @@ export default function App() {
       .catch(() => {})
   }, [isAuthorized, authSession])
 
-  // Pull inicial silencioso
   useEffect(() => {
-    if (!isAuthorized || !authSession || initialPullDoneRef.current) return
-    initialPullDoneRef.current = true
+    snapshotRef.current = snapshot
+  }, [snapshot])
 
-    downloadComprasCloudBackup(authSession)
-      .then((res) => {
-        if (res.found && res.snapshot) {
-          skipNextUploadRef.current = true
-          lastSyncedAtRef.current = res.updatedAt
-          setSnapshot(res.snapshot)
-        }
-      })
-      .catch(() => {})
-  }, [isAuthorized, authSession])
-
-  // Auto-pull invisível ao voltar para a aba ou a cada 15s
-  useEffect(() => {
-    if (!isAuthorized || !authSession) return
-
-    const pullIfNewer = () => {
-      if (document.visibilityState !== 'visible' || isUploadingRef.current) return
-      downloadComprasCloudBackup(authSession)
-        .then((res) => {
-          if (!res.found || !res.snapshot || !res.updatedAt) return
-          if (!lastSyncedAtRef.current || res.updatedAt > lastSyncedAtRef.current) {
-            skipNextUploadRef.current = true
-            lastSyncedAtRef.current = res.updatedAt
-            setSnapshot(res.snapshot)
-          }
-        })
-        .catch(() => {})
-    }
-
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') pullIfNewer()
-    }
-    window.addEventListener('focus', pullIfNewer)
-    document.addEventListener('visibilitychange', onVisibility)
-    const interval = window.setInterval(pullIfNewer, 15_000)
-
-    return () => {
-      window.removeEventListener('focus', pullIfNewer)
-      document.removeEventListener('visibilitychange', onVisibility)
-      window.clearInterval(interval)
-    }
-  }, [isAuthorized, authSession])
-
-  // Auto-upload invisível ao alterar qualquer item/lista/oferta
-  useEffect(() => {
-    if (!isAuthorized || !authSession || !initialPullDoneRef.current) return
-    if (skipNextUploadRef.current) {
-      skipNextUploadRef.current = false
+  const runCloudSync = useCallback(async () => {
+    // Sempre a sessão mais recente salva (o token pode ter sido renovado).
+    const auth = getStoredAuthSession()
+    if (!auth || !auth.profile?.isActive) return
+    if (syncRunningRef.current) {
+      syncPendingRef.current = true
       return
     }
-    const timer = window.setTimeout(() => {
-      isUploadingRef.current = true
-      uploadComprasCloudBackup(authSession, snapshot)
-        .then((res) => {
-          lastSyncedAtRef.current = res.syncedAt
-        })
-        .catch(() => {})
-        .finally(() => {
-          isUploadingRef.current = false
-        })
-    }, 1000)
+    syncRunningRef.current = true
+    const userId = auth.userId
+    const io: SyncIO = {
+      getRemoteUpdatedAt: () => getComprasCloudUpdatedAt(auth),
+      getRemote: async () => {
+        const res = await downloadComprasCloudBackup(auth)
+        return { exists: res.found, updatedAt: res.updatedAt, snapshot: res.snapshot }
+      },
+      putRemote: (snap, expected) =>
+        putComprasCloudBackup(auth, snap as LocalBackupSnapshot, expected),
+      getLocal: async () => snapshotRef.current,
+      applyLocal: async (snap, expectedFp) => {
+        if (snapshotFingerprint(snapshotRef.current) !== expectedFp) return false
+        const next = snap as LocalBackupSnapshot
+        snapshotRef.current = next
+        setSnapshot(next)
+        return true
+      },
+      getBase: async () => loadComprasSyncBase(userId),
+      setBase: async (snap, at) => saveComprasSyncBase(userId, snap as LocalBackupSnapshot, at),
+    }
+    try {
+      do {
+        syncPendingRef.current = false
+        await runSync(io)
+      } while (syncPendingRef.current)
+    } catch {
+      // sem rede ou conflito persistente: tenta de novo no próximo ciclo
+    } finally {
+      syncRunningRef.current = false
+    }
+  }, [])
+
+  // Sincroniza ao entrar, ao voltar para a aba e a cada 15s
+  useEffect(() => {
+    if (!isAuthorized || !authSession) return
+    initialPullDoneRef.current = true
+    void runCloudSync()
+
+    const tick = () => {
+      if (document.visibilityState === 'visible') void runCloudSync()
+    }
+    window.addEventListener('focus', tick)
+    document.addEventListener('visibilitychange', tick)
+    const interval = window.setInterval(tick, 15_000)
+    return () => {
+      window.removeEventListener('focus', tick)
+      document.removeEventListener('visibilitychange', tick)
+      window.clearInterval(interval)
+    }
+  }, [isAuthorized, authSession?.userId, runCloudSync]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Depois de qualquer alteração local: sincroniza (baixa, mescla e envia)
+  useEffect(() => {
+    if (!isAuthorized || !initialPullDoneRef.current) return
+    const timer = window.setTimeout(() => void runCloudSync(), 1200)
     return () => window.clearTimeout(timer)
-  }, [snapshot, isAuthorized, authSession])
+  }, [snapshot, isAuthorized, runCloudSync])
 
   const activeSessions = useMemo(
     () =>
@@ -716,7 +723,9 @@ export default function App() {
     if (editingUuid) {
       setSnapshot((prev) => ({
         ...prev,
-        items: prev.items.map((it) => (it.uuid === editingUuid ? { ...it, ...data } : it)),
+        items: prev.items.map((it) =>
+          it.uuid === editingUuid ? { ...it, ...data, updated_at: new Date().toISOString() } : it,
+        ),
       }))
       showToast('Produto atualizado.')
     } else {
@@ -747,7 +756,11 @@ export default function App() {
   function handleToggleChecked(item: BackupItem) {
     setSnapshot((prev) => ({
       ...prev,
-      items: prev.items.map((it) => (it === item ? { ...it, checked: it.checked ? 0 : 1 } : it)),
+      items: prev.items.map((it) =>
+        it === item
+          ? { ...it, checked: it.checked ? 0 : 1, updated_at: new Date().toISOString() }
+          : it,
+      ),
     }))
   }
 
@@ -757,7 +770,9 @@ export default function App() {
     setSnapshot((prev) => ({
       ...prev,
       items: prev.items.map((it) =>
-        it.session_id === sessionId && it.checked !== value ? { ...it, checked: value } : it,
+        it.session_id === sessionId && it.checked !== value
+          ? { ...it, checked: value, updated_at: new Date().toISOString() }
+          : it,
       ),
     }))
     showToast(value ? 'Todos os itens marcados.' : 'Todos os itens desmarcados.')
