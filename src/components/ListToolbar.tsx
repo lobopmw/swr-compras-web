@@ -1,13 +1,5 @@
-import {
-  CheckSquare,
-  ChevronDown,
-  Eraser,
-  FilterX,
-  ListChecks,
-  Square,
-  Trash2, SlidersHorizontal
-} from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { CheckSquare, FilterX, SlidersHorizontal, Square, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { formatCurrency } from '../types/compras'
 
 export type ItemStatusFilter = 'all' | 'pending' | 'checked'
@@ -41,7 +33,6 @@ interface ListToolbarProps {
   onCheckAll: () => void
   onUncheckAll: () => void
   onRemoveChecked: () => void
-  onClearList: () => void
 }
 
 const SORT_OPTIONS: Option[] = [
@@ -52,34 +43,22 @@ const SORT_OPTIONS: Option[] = [
   { value: 'totalDesc', label: 'Maior total' },
 ]
 
+const actionClass =
+  'inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800'
+
 const selectClass =
   'rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-800 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-night dark:text-slate-100'
 
 export function ListToolbar(props: ListToolbarProps) {
-  const [menuOpen, setMenuOpen] = useState(false)
   // No celular os filtros ficam recolhidos atrás do botão "Filtros".
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!menuOpen) return
-    function onDocClick(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false)
-    }
-    document.addEventListener('mousedown', onDocClick)
-    return () => document.removeEventListener('mousedown', onDocClick)
-  }, [menuOpen])
+  const allChecked = props.totalCount > 0 && props.checkedCount === props.totalCount
 
   const statusButtons: { value: ItemStatusFilter; label: string }[] = [
     { value: 'all', label: `Todos (${props.totalCount})` },
     { value: 'pending', label: `Pendentes (${props.pendingCount})` },
     { value: 'checked', label: `No carrinho (${props.checkedCount})` },
   ]
-
-  function act(fn: () => void) {
-    setMenuOpen(false)
-    fn()
-  }
 
   return (
     <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800/80 dark:bg-card sm:p-4">
@@ -113,44 +92,42 @@ export function ListToolbar(props: ListToolbarProps) {
           <SlidersHorizontal className="h-4 w-4" />
           Filtros{props.hasActiveFilters ? ' •' : ''}
         </button>
-        <div className="relative ml-auto" ref={menuRef}>
+      </div>
+
+      {/* Ações da lista, sempre à vista */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={props.onCheckAll}
+          disabled={allChecked}
+          className={actionClass}
+        >
+          <CheckSquare className="h-4 w-4" />
+          Marcar todos
+        </button>
+        <button
+          type="button"
+          onClick={props.onUncheckAll}
+          disabled={props.checkedCount === 0}
+          className={actionClass}
+        >
+          <Square className="h-4 w-4" />
+          Desmarcar todos
+        </button>
+        {props.checkedCount > 0 && (
           <button
             type="button"
-            onClick={() => setMenuOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            onClick={props.onRemoveChecked}
+            className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition sm:ml-auto sm:w-auto ${
+              allChecked
+                ? 'bg-rose-600 text-white shadow-md shadow-rose-600/25 hover:bg-rose-700'
+                : 'border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20'
+            }`}
           >
-            <ListChecks className="h-4 w-4" />
-            Ações da lista
-            <ChevronDown className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" />
+            {allChecked ? `Apagar todos os ${props.checkedCount} itens` : `Apagar itens marcados (${props.checkedCount})`}
           </button>
-          {menuOpen && (
-            <div className="absolute right-0 z-30 mt-1.5 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-card">
-              <MenuItem icon={<CheckSquare className="h-4 w-4" />} onClick={() => act(props.onCheckAll)}>
-                Marcar todos
-              </MenuItem>
-              <MenuItem icon={<Square className="h-4 w-4" />} onClick={() => act(props.onUncheckAll)}>
-                Desmarcar todos
-              </MenuItem>
-              <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-              <MenuItem
-                icon={<Eraser className="h-4 w-4" />}
-                danger
-                disabled={props.checkedCount === 0}
-                onClick={() => act(props.onRemoveChecked)}
-              >
-                Remover itens marcados ({props.checkedCount})
-              </MenuItem>
-              <MenuItem
-                icon={<Trash2 className="h-4 w-4" />}
-                danger
-                disabled={props.totalCount === 0}
-                onClick={() => act(props.onClearList)}
-              >
-                Limpar lista completa ({props.totalCount})
-              </MenuItem>
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
       <div className={`${filtersOpen ? 'grid' : 'hidden'} grid-cols-2 gap-2 sm:grid sm:grid-cols-4`}>
@@ -223,35 +200,5 @@ export function ListToolbar(props: ListToolbarProps) {
         )}
       </div>
     </div>
-  )
-}
-
-function MenuItem({
-  icon,
-  children,
-  onClick,
-  danger,
-  disabled,
-}: {
-  icon: React.ReactNode
-  children: React.ReactNode
-  onClick: () => void
-  danger?: boolean
-  disabled?: boolean
-}) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
-        danger
-          ? 'text-rose-600 hover:bg-rose-500/10 dark:text-rose-400'
-          : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
-      }`}
-    >
-      {icon}
-      {children}
-    </button>
   )
 }

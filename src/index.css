@@ -81,6 +81,9 @@ html {
     padding-inline: 1rem;
     scrollbar-width: none;
   }
+  .kpi-strip.hidden {
+    display: none;
+  }
   .kpi-strip::-webkit-scrollbar {
     display: none;
   }

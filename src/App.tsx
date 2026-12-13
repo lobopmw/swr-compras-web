@@ -31,14 +31,15 @@ import {
   Smartphone,
   ScanLine,
   QrCode,
-  PieChart,
   SquarePlus,
+  BarChart3,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AdminUsersModal } from './components/AdminUsersModal'
 import { usePendingUsers } from './hooks/usePendingUsers'
 import { APP_PAGE_URL, WEB_APP_URL } from './utils/appInvite'
 import { InviteAppModal } from './components/InviteAppModal'
+import { ChartsPage } from './components/ChartsPage'
 import { InstallAppModal, InstallHint, PwaStatusBanners, type PwaAccent } from './pwa/PwaUi'
 import { ShareListQrModal } from './components/ShareListQrModal'
 import { ScanListQrModal, type QrImportPlan } from './components/ScanListQrModal'
@@ -110,7 +111,7 @@ const PWA_ACCENT: PwaAccent = {
   soft: 'bg-brand-500/15',
 }
 
-type ActiveTab = 'lists' | 'markets' | 'history' | 'prices'
+type ActiveTab = 'lists' | 'markets' | 'history' | 'prices' | 'charts'
 
 export default function App() {
   const [authSession, setAuthSession] = useState<AuthSession | null>(getStoredAuthSession)
@@ -155,7 +156,6 @@ export default function App() {
   const [isInviteOpen, setIsInviteOpen] = useState(false)
   const [isInstallOpen, setIsInstallOpen] = useState(false)
   const [isShareQrOpen, setIsShareQrOpen] = useState(false)
-  const [showListChart, setShowListChart] = useState(false)
   const [isScanQrOpen, setIsScanQrOpen] = useState(false)
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
@@ -863,21 +863,13 @@ export default function App() {
   function handleRemoveCheckedItems() {
     const marked = currentSessionItems.filter((it) => it.checked)
     if (marked.length === 0) return
-    if (!window.confirm(`Remover ${marked.length} item(ns) marcado(s) da lista?`)) return
-    removeItemsWithUndo(marked, `${marked.length} item(ns) marcado(s) removido(s).`)
-  }
-
-  function handleClearWholeList() {
-    if (!currentSession || currentSessionItems.length === 0) return
-    const n = currentSessionItems.length
     if (
       !window.confirm(
-        `Limpar a lista "${currentSession.list_name}"? Os ${n} item(ns) serão removidos.`,
+        `Apagar ${marked.length} item(ns) marcado(s)?\n\nEles saem desta lista, da nuvem e do app no celular. Você ainda pode desfazer por 8 segundos.`,
       )
     )
       return
-    removeItemsWithUndo([...currentSessionItems], `Lista limpa: ${n} item(ns) removido(s).`)
-    clearItemFilters()
+    removeItemsWithUndo(marked, `${marked.length} item(ns) apagado(s).`)
   }
 
   function handleDuplicateSessionToActive(sourceSession: BackupSession) {
@@ -988,12 +980,14 @@ export default function App() {
     { id: 'markets', label: 'Mercados & Ofertas', icon: MapPin, badge: snapshot.savedOffers.length },
     { id: 'history', label: 'Histórico', icon: History, badge: completedSessions.length },
     { id: 'prices', label: 'Preços & Frequentes', icon: TrendingDown },
+    { id: 'charts', label: 'Gráficos', icon: BarChart3 },
   ]
   const shortNavLabel: Record<ActiveTab, string> = {
     lists: 'Listas',
     markets: 'Ofertas',
     history: 'Histórico',
     prices: 'Preços',
+    charts: 'Gráficos',
   }
 
   const sidebarContent = (
@@ -1298,6 +1292,7 @@ export default function App() {
               {activeTab === 'markets' && 'Mercados & ofertas'}
               {activeTab === 'history' && 'Histórico'}
               {activeTab === 'prices' && 'Preços & frequentes'}
+              {activeTab === 'charts' && 'Gráficos'}
             </h1>
             <div className="flex shrink-0 items-center gap-1.5">
               <button
@@ -1327,6 +1322,7 @@ export default function App() {
                   {activeTab === 'markets' && 'Mercados & Ofertas'}
                   {activeTab === 'history' && 'Histórico de Compras'}
                   {activeTab === 'prices' && 'Preços & Frequentes'}
+                  {activeTab === 'charts' && 'Gráficos e métricas'}
                 </h1>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
                   Olá, <strong className="text-slate-700 dark:text-slate-200">{firstName}</strong> ·{' '}
@@ -1338,6 +1334,8 @@ export default function App() {
                     'Acompanhe seus gastos anteriores e duplique compras para novas listas'}
                   {activeTab === 'prices' &&
                     'Compare o menor, último e preço médio dos produtos que você mais compra'}
+                  {activeTab === 'charts' &&
+                    'Veja para onde vai o dinheiro: meses, categorias, mercados e preços que mudaram'}
                 </p>
               </div>
 
@@ -1389,7 +1387,7 @@ export default function App() {
           </section>
 
           {/* 4 KPI Cards com paleta moderna */}
-          <section className="kpi-strip grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <section className={`kpi-strip ${activeTab === 'charts' ? 'hidden' : 'grid'} grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4`}>
             <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-brand-50/40 p-5 dark:border-brand-500/15 dark:from-card dark:to-[#0c1d22]">
               <div className="flex items-start justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -1463,8 +1461,8 @@ export default function App() {
 
           {/* ABA 1: MINHAS LISTAS (Grid moderno de cards agrupados por categoria) */}
           {activeTab === 'lists' && (
-            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-              <div className="space-y-4 lg:col-span-7 xl:col-span-8">
+            <div className="grid grid-cols-1 items-start gap-5">
+              <div className="space-y-4">
                 {/* Barra de seleção de lista + busca */}
                 <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/80 dark:bg-card sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap items-center gap-2">
@@ -1506,25 +1504,37 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => setIsScanQrOpen(true)}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-card dark:text-slate-200 dark:hover:bg-slate-800"
+                    className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-brand-500/50 hover:bg-brand-50/50 dark:border-slate-800 dark:bg-card dark:hover:border-brand-500/40 dark:hover:bg-brand-500/5 sm:p-5"
                   >
-                    <ScanLine className="h-4 w-4 text-brand-600" />
-                    <span className="min-[400px]:hidden">Ler QR</span>
-                    <span className="hidden min-[400px]:inline">Ler QR de outra lista</span>
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-500/15 text-brand-700 dark:text-brand-400">
+                      <ScanLine className="h-7 w-7" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-base font-bold text-slate-900 dark:text-white">Ler QR de outra lista</span>
+                      <span className="block text-xs text-slate-500 dark:text-slate-400">
+                        Junte a lista de outra pessoa com a sua, somando as quantidades
+                      </span>
+                    </span>
                   </button>
                   <button
                     type="button"
                     disabled={!currentSession || currentSessionItems.length === 0}
                     onClick={() => setIsShareQrOpen(true)}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 dark:border-slate-800 dark:bg-card dark:text-slate-200 dark:hover:bg-slate-800"
+                    className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-brand-500/50 hover:bg-brand-50/50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-800 dark:bg-card dark:hover:border-brand-500/40 dark:hover:bg-brand-500/5 sm:p-5"
                   >
-                    <QrCode className="h-4 w-4 text-brand-600" />
-                    <span className="min-[400px]:hidden">Enviar por QR</span>
-                    <span className="hidden min-[400px]:inline">Compartilhar por QR</span>
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-700 dark:text-sky-400">
+                      <QrCode className="h-7 w-7" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-base font-bold text-slate-900 dark:text-white">Compartilhar por QR</span>
+                      <span className="block text-xs text-slate-500 dark:text-slate-400">
+                        Mostre sua lista para outra pessoa ler com o celular
+                      </span>
+                    </span>
                   </button>
                 </div>
 
@@ -1552,7 +1562,6 @@ export default function App() {
                     onCheckAll={() => setAllChecked(1)}
                     onUncheckAll={() => setAllChecked(0)}
                     onRemoveChecked={handleRemoveCheckedItems}
-                    onClearList={handleClearWholeList}
                   />
                 )}
 
@@ -1689,25 +1698,17 @@ export default function App() {
                 )}
               </div>
 
-              <div className="lg:sticky lg:top-6 lg:col-span-5 xl:col-span-4">
-                <button
-                  type="button"
-                  onClick={() => setShowListChart((v) => !v)}
-                  className="mb-2 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 dark:border-slate-800 dark:bg-card dark:text-slate-300 lg:hidden"
-                >
-                  <PieChart className="h-4 w-4 text-brand-600" />
-                  {showListChart ? 'Esconder gráfico' : 'Ver gráfico por categoria'}
-                </button>
-                <div className={showListChart ? '' : 'hidden lg:block'}>
-                <CategoryDonutChart
-                  title="Lista por categoria"
-                  entries={currentListCategoryEntries}
-                  selectedCategory={selectedCategory}
-                  onSelectCategory={setSelectedCategory}
-                />
-                </div>
-              </div>
             </div>
+          )}
+
+          {/* ABA: GRÁFICOS */}
+          {activeTab === 'charts' && (
+            <ChartsPage
+              sessions={snapshot.sessions}
+              items={snapshot.items}
+              currentListName={currentSession?.list_name ?? null}
+              currentListTotal={activeListStats.total}
+            />
           )}
 
           {/* ABA 2: MERCADOS & OFERTAS (GPS + Portais Oficiais + Leitor de Encarte IA + Ofertas Salvas) */}
@@ -2148,7 +2149,7 @@ export default function App() {
 
         {/* Barra inferior (celular e tablet) */}
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:border-slate-800 dark:bg-panel/95 lg:hidden">
-          <div className="mx-auto grid max-w-xl grid-cols-5">
+          <div className="mx-auto grid max-w-xl grid-cols-6">
             {navItems.map((item) => {
               const Icon = item.icon
               const active = activeTab === item.id
@@ -2160,7 +2161,7 @@ export default function App() {
                     setActiveTab(item.id)
                     window.scrollTo({ top: 0 })
                   }}
-                  className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
+                  className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold min-[400px]:text-[11px] ${
                     active ? 'text-brand-700 dark:text-brand-400' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
@@ -2172,7 +2173,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
-              className="relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400"
+              className="relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400 min-[400px]:text-[11px]"
             >
               <Menu className="h-5 w-5" />
               Mais
@@ -2185,6 +2186,30 @@ export default function App() {
           </div>
         </nav>
 
+        {/* Barra de ação (celular): aparece quando há itens marcados */}
+        {activeTab === 'lists' && checkedCount > 0 && (
+          <div className="fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/95 p-2 pl-4 shadow-xl backdrop-blur-md dark:border-slate-700 dark:bg-panel/95 md:hidden">
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
+              {checkedCount} {checkedCount === 1 ? 'marcado' : 'marcados'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setAllChecked(0)}
+              className="rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300"
+            >
+              Desmarcar
+            </button>
+            <button
+              type="button"
+              onClick={handleRemoveCheckedItems}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white"
+            >
+              <Trash2 className="h-4 w-4" />
+              Apagar ({checkedCount})
+            </button>
+          </div>
+        )}
+
         {/* Botão flutuante: adicionar produto (celular) */}
         {activeTab === 'lists' && (
           <button
@@ -2194,7 +2219,7 @@ export default function App() {
               setIsItemModalOpen(true)
             }}
             aria-label="Adicionar produto"
-            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-700 to-brand-800 text-white shadow-lg shadow-brand-600/40 md:hidden"
+            className={`fixed ${checkedCount > 0 ? 'bottom-[calc(8.5rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))]'} right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-700 to-brand-800 text-white shadow-lg shadow-brand-600/40 md:hidden`}
           >
             <Plus className="h-7 w-7" />
           </button>
