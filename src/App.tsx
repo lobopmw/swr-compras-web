@@ -31,6 +31,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AdminUsersModal } from './components/AdminUsersModal'
 import { AuthGateScreen } from './components/AuthGateScreen'
 import { CategoryDonutChart, type DonutCategoryEntry } from './components/CategoryDonutChart'
+import {
+  FlyerProductsModal,
+  type FlyerProductDraft,
+} from './components/FlyerProductsModal'
 import { ItemModal } from './components/ItemModal'
 import { NewListModal } from './components/NewListModal'
 import { ProductAvatar } from './components/ProductAvatar'
@@ -75,6 +79,7 @@ import {
   type BackupSession,
   type LocalBackupSnapshot,
 } from './types/compras'
+import { cropProductsFromFlyer } from './utils/imageCrop'
 
 type ActiveTab = 'lists' | 'markets' | 'history' | 'prices'
 
@@ -99,6 +104,10 @@ export default function App() {
   const [loadingMarkets, setLoadingMarkets] = useState(false)
   const [marketsError, setMarketsError] = useState('')
   const [analyzingFlyer, setAnalyzingFlyer] = useState(false)
+  const [flyerReview, setFlyerReview] = useState<{
+    storeName: string
+    products: FlyerProductDraft[]
+  } | null>(null)
 
   const [isItemModalOpen, setIsItemModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<BackupItem | null>(null)
@@ -428,36 +437,104 @@ export default function App() {
     }
   }
 
-  async function handleFlyerUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
+  /** Lê um encarte com a IA, recorta a foto de cada produto e abre a revisão. */
+  async function processFlyerFile(file: File) {
     setAnalyzingFlyer(true)
     try {
       const result = await analyzeFlyerPhoto(file)
       if (result.offers.length === 0) {
-        showToast('Nenhuma oferta legível encontrada neste encarte.')
+        showToast('Nenhum produto com preço legível foi encontrado neste encarte.')
         return
       }
-      const nowIso = new Date().toISOString()
-      const newOffers: BackupOffer[] = result.offers.map((o) => ({
-        store_name: result.storeName,
-        product_name: o.productName,
-        brand: o.brand,
-        price: o.price,
-        image_uri: null,
-        created_at: nowIso,
-      }))
-      setSnapshot((prev) => ({
-        ...prev,
-        savedOffers: [...newOffers, ...prev.savedOffers],
-      }))
-      showToast(`${newOffers.length} ofertas extraídas de ${result.storeName}!`)
+      const crops = await cropProductsFromFlyer(
+        result.imageDataUrl,
+        result.offers.map((o) => o.box2d),
+      )
+      setFlyerReview({
+        storeName: result.storeName,
+        products: result.offers.map((o, i) => ({
+          productName: o.productName,
+          brand: o.brand,
+          price: o.price,
+          condition: o.condition,
+          category: o.category,
+          quantity: 1,
+          imageUri: crops[i] ?? null,
+        })),
+      })
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Erro ao analisar encarte.')
     } finally {
       setAnalyzingFlyer(false)
-      e.target.value = ''
     }
+  }
+
+  async function handleFlyerUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    await processFlyerFile(file)
+  }
+
+  function handleAddFlyerProductsToList(drafts: FlyerProductDraft[]) {
+    const nowIso = new Date().toISOString()
+    let targetSessionId = currentSession?.id ?? null
+    let createdSession: BackupSession | null = null
+    if (!targetSessionId) {
+      targetSessionId = snapshot.sessions.reduce((max, s) => Math.max(max, s.id), 0) + 1
+      createdSession = {
+        id: targetSessionId,
+        list_name: 'Lista da Semana',
+        store_name: 'Supermercado',
+        status: 'active',
+        is_active: 1,
+        created_at: nowIso,
+        completed_at: null,
+        payments_json: '[]',
+      }
+    }
+    const sessionId = targetSessionId
+    const newItems: BackupItem[] = drafts.map((d) => ({
+      uuid: generateUuid(),
+      session_id: sessionId,
+      product_name: d.productName,
+      brand: d.brand,
+      category: d.category,
+      unit: 'un',
+      notes: d.condition,
+      checked: 0,
+      price: d.price,
+      quantity: d.quantity,
+      image_uri: d.imageUri,
+      created_at: nowIso,
+    }))
+    setSnapshot((prev) => ({
+      ...prev,
+      sessions: createdSession ? [...prev.sessions, createdSession] : prev.sessions,
+      items: [...newItems, ...prev.items],
+    }))
+    if (createdSession) setSelectedSessionId(createdSession.id)
+    setFlyerReview(null)
+    setActiveTab('lists')
+    showToast(`${newItems.length} produto(s) adicionado(s) à lista!`)
+  }
+
+  function handleSaveFlyerOffers(drafts: FlyerProductDraft[], storeName: string) {
+    const nowIso = new Date().toISOString()
+    const newOffers: BackupOffer[] = drafts.map((d) => ({
+      store_name: storeName,
+      product_name: d.condition ? `${d.productName} (${d.condition})` : d.productName,
+      brand: d.brand,
+      price: d.price,
+      image_uri: d.imageUri,
+      created_at: nowIso,
+    }))
+    setSnapshot((prev) => ({
+      ...prev,
+      savedOffers: [...newOffers, ...prev.savedOffers],
+    }))
+    setFlyerReview(null)
+    showToast(`${newOffers.length} oferta(s) salva(s) de ${storeName}!`)
   }
 
   async function handleSaveProfile(fullName: string, nextAvatar: string) {
@@ -1736,7 +1813,31 @@ export default function App() {
           setEditingItem(null)
         }}
         onSave={handleSaveItem}
+        onOpenAsFlyer={(file) => {
+          setIsItemModalOpen(false)
+          setEditingItem(null)
+          void processFlyerFile(file)
+        }}
       />
+
+      <FlyerProductsModal
+        isOpen={flyerReview !== null}
+        storeName={flyerReview?.storeName ?? ''}
+        products={flyerReview?.products ?? []}
+        targetListName={currentSession?.list_name ?? 'Lista da Semana'}
+        onClose={() => setFlyerReview(null)}
+        onAddToList={(selected) => handleAddFlyerProductsToList(selected)}
+        onSaveOffers={handleSaveFlyerOffers}
+      />
+
+      {analyzingFlyer && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs">
+          <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-sm font-semibold text-slate-800 shadow-2xl dark:bg-[#0d1424] dark:text-white">
+            <Loader2 className="h-5 w-5 animate-spin text-indigo-500" />
+            Lendo o encarte e recortando os produtos...
+          </div>
+        </div>
+      )}
 
       <NewListModal
         isOpen={isNewListOpen}

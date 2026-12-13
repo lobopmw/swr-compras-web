@@ -1,4 +1,4 @@
-import { Camera, Loader2, Search, Sparkles, X } from 'lucide-react'
+import { Camera, Images, Loader2, Search, Sparkles, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { analyzeProductPhoto } from '../services/geminiService'
 import {
@@ -30,9 +30,17 @@ interface ItemModalProps {
     },
     editingUuid?: string | null,
   ) => void
+  /** Abre o fluxo de encarte (vários produtos) com esta foto. */
+  onOpenAsFlyer?: (file: File) => void
 }
 
-export function ItemModal({ isOpen, editingItem, onClose, onSave }: ItemModalProps) {
+export function ItemModal({
+  isOpen,
+  editingItem,
+  onClose,
+  onSave,
+  onOpenAsFlyer,
+}: ItemModalProps) {
   const [productName, setProductName] = useState('')
   const [brand, setBrand] = useState('')
   const [category, setCategory] = useState('Mercearia')
@@ -47,6 +55,10 @@ export function ItemModal({ isOpen, editingItem, onClose, onSave }: ItemModalPro
   const [catalogResults, setCatalogResults] = useState<OnlineCatalogProduct[]>([])
   const [searchingCatalog, setSearchingCatalog] = useState(false)
   const [analyzingPhoto, setAnalyzingPhoto] = useState(false)
+  // Foto com vários produtos: oferece abrir como encarte.
+  const [multiProductPhoto, setMultiProductPhoto] = useState<{ file: File; count: number } | null>(
+    null,
+  )
   const photoInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -74,6 +86,7 @@ export function ItemModal({ isOpen, editingItem, onClose, onSave }: ItemModalPro
     }
     setCatalogResults([])
     setError('')
+    setMultiProductPhoto(null)
   }, [isOpen, editingItem])
 
   if (!isOpen) return null
@@ -114,8 +127,12 @@ export function ItemModal({ isOpen, editingItem, onClose, onSave }: ItemModalPro
     if (!file) return
     setAnalyzingPhoto(true)
     setError('')
+    setMultiProductPhoto(null)
     try {
       const res = await analyzeProductPhoto(file)
+      if (res.productCount > 1 && onOpenAsFlyer) {
+        setMultiProductPhoto({ file, count: res.productCount })
+      }
       if (res.productName) {
         setProductName(res.productName)
         setCategory(inferCategoryFromName(res.productName))
@@ -209,6 +226,23 @@ export function ItemModal({ isOpen, editingItem, onClose, onSave }: ItemModalPro
             className="hidden"
           />
         </div>
+
+        {multiProductPhoto && onOpenAsFlyer && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200">
+            <span>
+              Esta foto parece um encarte com {multiProductPhoto.count} produtos. Quer ver todos e
+              escolher quais adicionar?
+            </span>
+            <button
+              type="button"
+              onClick={() => onOpenAsFlyer(multiProductPhoto.file)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-400"
+            >
+              <Images className="h-3.5 w-3.5" />
+              Abrir como encarte
+            </button>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
