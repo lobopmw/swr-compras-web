@@ -32,12 +32,14 @@ import {
   ScanLine,
   QrCode,
   PieChart,
+  SquarePlus,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AdminUsersModal } from './components/AdminUsersModal'
 import { usePendingUsers } from './hooks/usePendingUsers'
-import { APP_PAGE_URL } from './utils/appInvite'
+import { APP_PAGE_URL, WEB_APP_URL } from './utils/appInvite'
 import { InviteAppModal } from './components/InviteAppModal'
+import { InstallAppModal, InstallHint, PwaStatusBanners, type PwaAccent } from './pwa/PwaUi'
 import { ShareListQrModal } from './components/ShareListQrModal'
 import { ScanListQrModal, type QrImportPlan } from './components/ScanListQrModal'
 import { applyQrImport } from './utils/qrTransfer'
@@ -102,6 +104,12 @@ import {
 import { cropProductsFromFlyer } from './utils/imageCrop'
 import { runSync, snapshotFingerprint, type SyncIO } from './services/syncMerge'
 
+const PWA_ACCENT: PwaAccent = {
+  btn: 'bg-brand-700 hover:bg-brand-800',
+  text: 'text-brand-700 dark:text-brand-400',
+  soft: 'bg-brand-500/15',
+}
+
 type ActiveTab = 'lists' | 'markets' | 'history' | 'prices'
 
 export default function App() {
@@ -145,6 +153,7 @@ export default function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false)
   const [isInviteOpen, setIsInviteOpen] = useState(false)
+  const [isInstallOpen, setIsInstallOpen] = useState(false)
   const [isShareQrOpen, setIsShareQrOpen] = useState(false)
   const [showListChart, setShowListChart] = useState(false)
   const [isScanQrOpen, setIsScanQrOpen] = useState(false)
@@ -949,7 +958,8 @@ export default function App() {
 
   if (!isAuthorized) {
     return (
-      <AuthGateScreen
+      <>
+        <AuthGateScreen
         session={authSession}
         onAuthenticated={(newSession) => {
           initialPullDoneRef.current = false
@@ -959,7 +969,10 @@ export default function App() {
           initialPullDoneRef.current = false
           setAuthSession(null)
         }}
-      />
+        />
+        <InstallHint appName="SWR Compras" url={WEB_APP_URL} accent={PWA_ACCENT} storageKey="swr_compras_install_hint_v1" />
+        <PwaStatusBanners accent={PWA_ACCENT} />
+      </>
     )
   }
 
@@ -1109,6 +1122,17 @@ export default function App() {
                     Convidar / enviar app
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsInstallOpen(true)
+                    setIsMobileMenuOpen(false)
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white"
+                >
+                  <SquarePlus className="h-3.5 w-3.5 text-brand-600" />
+                  Instalar na tela de início
+                </button>
               </div>
             )}
           </div>
@@ -2242,6 +2266,15 @@ export default function App() {
             onChanged={refreshPending}
           />
           <InviteAppModal isOpen={isInviteOpen} onClose={() => setIsInviteOpen(false)} />
+          <InstallAppModal
+            open={isInstallOpen}
+            onClose={() => setIsInstallOpen(false)}
+            appName="SWR Compras"
+            url={WEB_APP_URL}
+            accent={PWA_ACCENT}
+          />
+          <InstallHint appName="SWR Compras" url={WEB_APP_URL} accent={PWA_ACCENT} storageKey="swr_compras_install_hint_v1" />
+          <PwaStatusBanners accent={PWA_ACCENT} />
           <ShareListQrModal
             isOpen={isShareQrOpen}
             listName={currentSession?.list_name ?? ''}

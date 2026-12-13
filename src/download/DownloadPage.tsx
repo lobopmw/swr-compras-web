@@ -1,7 +1,10 @@
-import { Download, Globe, ShieldCheck, Smartphone } from 'lucide-react'
+import { Apple, Download, Globe, ShieldCheck, Smartphone } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { QrCode } from '../components/QrCode'
 import { SwrComprasLogo } from '../components/SwrComprasLogo'
+import { IosInstallSteps, type PwaAccent } from '../pwa/PwaUi'
+
+const PWA_ACCENT: PwaAccent = { btn: 'bg-brand-700 hover:bg-brand-800', text: 'text-brand-400', soft: 'bg-brand-500/15' }
 import {
   APK_URL,
   APP_PAGE_URL,
@@ -52,9 +55,8 @@ export function DownloadPage() {
         </p>
 
         {platform === 'ios' && (
-          <p className="mt-4 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
-            O app é só para Android. No iPhone, use pela web:
-            abra {WEB_APP_URL.replace('https://', '')} no Safari e toque em Compartilhar → "Adicionar à Tela de Início".
+          <p className="mt-4 rounded-xl bg-sky-500/10 px-3 py-2 text-xs text-sky-200">
+            No iPhone e no iPad, o SWR Compras é instalado pelo Safari, sem baixar arquivo. Veja os 3 passos logo abaixo.
           </p>
         )}
 
@@ -76,6 +78,21 @@ export function DownloadPage() {
           <Globe className="h-4 w-4" />
           Usar pela web (qualquer aparelho)
         </a>
+      </section>
+
+      <section id="iphone" className={`rounded-2xl border border-slate-800 bg-card p-6 ${platform === 'ios' ? '' : 'order-last'}`}>
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-bold text-white">
+          <Apple className="h-4 w-4 text-brand-400" />
+          Como instalar no iPhone ou iPad
+        </h2>
+        <p className="mb-4 text-xs text-slate-400">
+          Abra <b className="text-slate-200">{WEB_APP_URL.replace('https://', '').replace(/\/$/, '')}</b> no <b className="text-slate-200">Safari</b> e siga:
+        </p>
+        <IosInstallSteps appName="SWR Compras" accent={PWA_ACCENT} />
+        <p className="mt-4 flex items-start gap-2 rounded-xl bg-slate-900/70 px-3 py-2 text-xs text-slate-400">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
+          Depois é só abrir pelo ícone. Ele abre em tela cheia, funciona sem internet com a última versão salva e se atualiza sozinho.
+        </p>
       </section>
 
       <section className="rounded-2xl border border-slate-800 bg-card p-6">
@@ -107,7 +124,7 @@ export function DownloadPage() {
         </section>
       )}
 
-      <footer className="pb-4 text-center text-[11px] text-slate-600">SWR Compras</footer>
+      <footer className="order-last pb-4 text-center text-[11px] text-slate-600">SWR Compras</footer>
     </main>
   )
 }

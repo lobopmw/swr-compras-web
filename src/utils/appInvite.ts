@@ -13,7 +13,8 @@ export function defaultInviteMessage(name?: string): string {
     APP_PAGE_URL,
     '',
     'No Android, toque em "Baixar o app" e siga o passo a passo da página.',
-    `No iPhone ou no computador, use pela web: ${WEB_APP_URL}`,
+    `No iPhone: abra ${WEB_APP_URL} no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início" (o passo a passo com imagens está no link acima).`,
+    `No computador, use pela web: ${WEB_APP_URL}`,
     '',
     'Depois é só criar sua conta e aguardar a aprovação.',
   ].join('\n')
