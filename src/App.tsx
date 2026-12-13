@@ -1886,7 +1886,7 @@ export default function App() {
                       href={portal.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-well dark:hover:border-slate-700"
+                      className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 outline-none transition hover:-translate-y-0.5 hover:border-brand-500/50 hover:bg-white hover:shadow-md hover:shadow-slate-900/5 focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-slate-800 dark:bg-well dark:hover:border-brand-500/40 dark:hover:bg-card dark:hover:shadow-black/30"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
