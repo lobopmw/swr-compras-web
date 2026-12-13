@@ -450,6 +450,10 @@ export default function App() {
         result.imageDataUrl,
         result.offers.map((o) => o.box2d),
       )
+      result.offers.forEach((o, i) => {
+        if (!o.box2d) console.warn('[encarte] produto sem caixa da IA:', o.productName)
+        else if (!crops[i]) console.warn('[encarte] recorte falhou:', o.productName, o.box2d)
+      })
       setFlyerReview({
         storeName: result.storeName,
         products: result.offers.map((o, i) => ({

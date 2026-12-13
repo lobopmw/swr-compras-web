@@ -44,6 +44,12 @@ function CategoryGlyph({ category, className }: { category?: string; className?:
   }
 }
 
+// Imagens que dá para mostrar direto: links da web e recortes salvos como data URL
+// (ex.: produtos recortados do encarte).
+function isDisplayableUri(uri?: string | null): uri is string {
+  return Boolean(uri && (/^https?:\/\//i.test(uri) || /^data:image\//i.test(uri)))
+}
+
 export function ProductAvatar({
   productName,
   brand,
@@ -52,16 +58,17 @@ export function ProductAvatar({
   size = 'md',
 }: ProductAvatarProps) {
   const [resolvedUrl, setResolvedUrl] = useState<string | null>(
-    imageUri && /^https?:\/\//i.test(imageUri) ? imageUri : null,
+    isDisplayableUri(imageUri) ? imageUri : null,
   )
   const [imgFailed, setImgFailed] = useState(false)
 
   useEffect(() => {
     setImgFailed(false)
-    if (imageUri && /^https?:\/\//i.test(imageUri)) {
+    if (isDisplayableUri(imageUri)) {
       setResolvedUrl(imageUri)
       return
     }
+    setResolvedUrl(null)
     let cancelled = false
     lookupRealProductImage(productName, brand).then((url) => {
       if (!cancelled && url) setResolvedUrl(url)
