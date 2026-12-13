@@ -37,7 +37,7 @@ export function DownloadPage() {
   const updated = info?.updatedAt ? new Date(info.updatedAt).toLocaleDateString('pt-BR') : null
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col gap-6 px-5 py-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-6 px-5 py-8">
       <header className="flex items-center justify-between">
         <SwrComprasLogo />
         <a href={WEB_APP_URL} className="text-xs font-semibold text-emerald-400 hover:underline">

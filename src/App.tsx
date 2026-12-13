@@ -31,6 +31,7 @@ import {
   Smartphone,
   ScanLine,
   QrCode,
+  PieChart,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AdminUsersModal } from './components/AdminUsersModal'
@@ -145,6 +146,7 @@ export default function App() {
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false)
   const [isInviteOpen, setIsInviteOpen] = useState(false)
   const [isShareQrOpen, setIsShareQrOpen] = useState(false)
+  const [showListChart, setShowListChart] = useState(false)
   const [isScanQrOpen, setIsScanQrOpen] = useState(false)
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
@@ -933,7 +935,7 @@ export default function App() {
 
   if (authChecking) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#070c18] text-slate-300">
+      <div className="flex min-h-dvh items-center justify-center bg-[#070c18] text-slate-300">
         <div className="flex flex-col items-center gap-3">
           <SwrComprasLogo />
           <div className="flex items-center gap-2 text-xs text-slate-400">
@@ -974,6 +976,12 @@ export default function App() {
     { id: 'history', label: 'Histórico', icon: History, badge: completedSessions.length },
     { id: 'prices', label: 'Preços & Frequentes', icon: TrendingDown },
   ]
+  const shortNavLabel: Record<ActiveTab, string> = {
+    lists: 'Listas',
+    markets: 'Ofertas',
+    history: 'Histórico',
+    prices: 'Preços',
+  }
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between p-3">
@@ -1202,9 +1210,9 @@ export default function App() {
   )
 
   return (
-    <div className="flex min-h-screen bg-slate-100 text-slate-900 transition-colors dark:bg-[#060a14] dark:text-slate-100">
+    <div className="flex min-h-dvh bg-slate-100 text-slate-900 transition-colors dark:bg-[#060a14] dark:text-slate-100">
       {/* Sidebar Desktop */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-slate-200 bg-white dark:border-slate-800/70 dark:bg-[#0a101f] lg:block">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-slate-200 bg-white dark:border-slate-800/70 dark:bg-[#0a101f] lg:block">
         {sidebarContent}
       </aside>
 
@@ -1215,7 +1223,7 @@ export default function App() {
           onClick={() => setIsMobileMenuOpen(false)}
         >
           <aside
-            className="h-full w-72 border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0a101f]"
+            className="h-full w-72 max-w-[85vw] overflow-y-auto border-r border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] dark:border-slate-800 dark:bg-[#0a101f]"
             onClick={(e) => e.stopPropagation()}
           >
             {sidebarContent}
@@ -1226,12 +1234,12 @@ export default function App() {
       {/* Área Principal */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Header Mobile */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0a101f]/95 lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0a101f]/95 lg:hidden">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
-              className="relative rounded-xl border border-slate-200 p-2 text-slate-600 dark:border-slate-800 dark:text-slate-300"
+              className="relative hidden rounded-xl border border-slate-200 p-2 text-slate-600 dark:border-slate-800 dark:text-slate-300"
             >
               <Menu className="h-5 w-5" />
               {pendingCount > 0 && (
@@ -1258,9 +1266,36 @@ export default function App() {
           </button>
         </header>
 
-        <main className="w-full flex-1 space-y-5 px-4 py-5 sm:px-6 lg:px-8 2xl:px-10">
+        <main className="w-full flex-1 space-y-4 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 sm:space-y-5 sm:px-6 sm:pt-5 lg:px-8 lg:pb-5 2xl:px-10">
+          {/* Cabeçalho compacto (celular) */}
+          <div className="flex items-center justify-between gap-2 md:hidden">
+            <h1 className="truncate text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+              {activeTab === 'lists' && 'Minhas listas'}
+              {activeTab === 'markets' && 'Mercados & ofertas'}
+              {activeTab === 'history' && 'Histórico'}
+              {activeTab === 'prices' && 'Preços & frequentes'}
+            </h1>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-300"
+                aria-label="Alternar tema"
+              >
+                {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsNewListOpen(true)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-200"
+              >
+                <Plus className="h-4 w-4" />
+                Nova lista
+              </button>
+            </div>
+          </div>
           {/* Hero Header Card moderno (sem botões manuais de sincronização) */}
-          <section className="rounded-2xl border border-slate-200 bg-gradient-to-r from-white via-emerald-50/40 to-cyan-50/60 p-5 shadow-xs dark:border-slate-800/80 dark:bg-gradient-to-r dark:from-[#0e1629] dark:via-[#0c1b29] dark:to-[#0f172a] sm:p-6">
+          <section className="hidden rounded-2xl border border-slate-200 bg-gradient-to-r from-white via-emerald-50/40 to-cyan-50/60 p-5 shadow-xs md:block dark:border-slate-800/80 dark:bg-gradient-to-r dark:from-[#0e1629] dark:via-[#0c1b29] dark:to-[#0f172a] sm:p-6">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
               <div>
                 <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
@@ -1330,7 +1365,7 @@ export default function App() {
           </section>
 
           {/* 4 KPI Cards com paleta moderna */}
-          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <section className="kpi-strip grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-emerald-50/40 p-5 dark:border-emerald-500/15 dark:from-[#0e1726] dark:to-[#0c1d22]">
               <div className="flex items-start justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -1454,7 +1489,8 @@ export default function App() {
                     className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     <ScanLine className="h-4 w-4 text-emerald-500" />
-                    Ler QR de outra lista
+                    <span className="min-[400px]:hidden">Ler QR</span>
+                    <span className="hidden min-[400px]:inline">Ler QR de outra lista</span>
                   </button>
                   <button
                     type="button"
@@ -1463,7 +1499,8 @@ export default function App() {
                     className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     <QrCode className="h-4 w-4 text-emerald-500" />
-                    Compartilhar por QR
+                    <span className="min-[400px]:hidden">Enviar por QR</span>
+                    <span className="hidden min-[400px]:inline">Compartilhar por QR</span>
                   </button>
                 </div>
 
@@ -1519,7 +1556,7 @@ export default function App() {
                       return (
                         <div
                           key={catName}
-                          className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800/80 dark:bg-[#0d1424]"
+                          className="cat-group rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800/80 dark:bg-[#0d1424]"
                         >
                           <div className="mb-3.5 flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800/80">
                             <div className="flex items-center gap-2">
@@ -1541,14 +1578,14 @@ export default function App() {
                             )}
                           </div>
 
-                          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
+                          <div className="item-grid grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
                             {catItems.map((item, idx) => {
                               const subtotal =
                                 (Number(item.price) || 0) * (Number(item.quantity) || 1)
                               return (
                                 <div
                                   key={item.uuid || `${item.product_name}-${idx}`}
-                                  className={`group flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 transition hover:border-emerald-400/50 hover:bg-white dark:border-slate-800/80 dark:bg-[#090f1d] dark:hover:border-emerald-500/35 dark:hover:bg-[#0f172a] ${
+                                  className={`item-row group flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 transition hover:border-emerald-400/50 hover:bg-white dark:border-slate-800/80 dark:bg-[#090f1d] dark:hover:border-emerald-500/35 dark:hover:bg-[#0f172a] ${
                                     item.checked ? 'opacity-60' : ''
                                   }`}
                                 >
@@ -1556,7 +1593,7 @@ export default function App() {
                                     type="button"
                                     onClick={() => handleToggleChecked(item)}
                                     title={item.checked ? 'Tirar do carrinho' : 'Marcar como no carrinho'}
-                                    className="shrink-0 text-slate-300 hover:text-emerald-500 dark:text-slate-600"
+                                    className="tap-target shrink-0 text-slate-300 hover:text-emerald-500 dark:text-slate-600"
                                   >
                                     {item.checked ? (
                                       <CheckCircle2 className="h-5 w-5 text-emerald-500" />
@@ -1601,7 +1638,7 @@ export default function App() {
                                             setEditingItem(item)
                                             setIsItemModalOpen(true)
                                           }}
-                                          className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-white"
+                                          className="tap-target rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-white"
                                           title="Editar"
                                         >
                                           <Pencil className="h-3.5 w-3.5" />
@@ -1609,7 +1646,7 @@ export default function App() {
                                         <button
                                           type="button"
                                           onClick={() => handleDeleteItem(item)}
-                                          className="rounded-lg p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-500"
+                                          className="tap-target rounded-lg p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-500"
                                           title="Remover"
                                         >
                                           <Trash2 className="h-3.5 w-3.5" />
@@ -1629,12 +1666,22 @@ export default function App() {
               </div>
 
               <div className="lg:sticky lg:top-6 lg:col-span-5 xl:col-span-4">
+                <button
+                  type="button"
+                  onClick={() => setShowListChart((v) => !v)}
+                  className="mb-2 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-300 lg:hidden"
+                >
+                  <PieChart className="h-4 w-4 text-emerald-500" />
+                  {showListChart ? 'Esconder gráfico' : 'Ver gráfico por categoria'}
+                </button>
+                <div className={showListChart ? '' : 'hidden lg:block'}>
                 <CategoryDonutChart
                   title="Lista por categoria"
                   entries={currentListCategoryEntries}
                   selectedCategory={selectedCategory}
                   onSelectCategory={setSelectedCategory}
                 />
+                </div>
               </div>
             </div>
           )}
@@ -2074,6 +2121,60 @@ export default function App() {
             </div>
           )}
         </main>
+
+        {/* Barra inferior (celular e tablet) */}
+        <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:border-slate-800 dark:bg-[#0a101f]/95 lg:hidden">
+          <div className="mx-auto grid max-w-xl grid-cols-5">
+            {navItems.map((item) => {
+              const Icon = item.icon
+              const active = activeTab === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(item.id)
+                    window.scrollTo({ top: 0 })
+                  }}
+                  className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
+                    active ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  <Icon className="h-5 w-5" />
+                  {shortNavLabel[item.id]}
+                </button>
+              )
+            })}
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400"
+            >
+              <Menu className="h-5 w-5" />
+              Mais
+              {pendingCount > 0 && (
+                <span className="absolute right-[22%] top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">
+                  {pendingCount}
+                </span>
+              )}
+            </button>
+          </div>
+        </nav>
+
+        {/* Botão flutuante: adicionar produto (celular) */}
+        {activeTab === 'lists' && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditingItem(null)
+              setIsItemModalOpen(true)
+            }}
+            aria-label="Adicionar produto"
+            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/40 md:hidden"
+          >
+            <Plus className="h-7 w-7" />
+          </button>
+        )}
       </div>
 
       {/* Modais */}

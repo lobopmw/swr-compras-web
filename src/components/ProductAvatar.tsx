@@ -83,7 +83,7 @@ export function ProductAvatar({
       ? 'h-11 w-11 rounded-xl'
       : size === 'lg'
         ? 'h-20 w-20 rounded-2xl'
-        : 'h-14 w-14 rounded-2xl'
+        : 'h-11 w-11 rounded-xl sm:h-14 sm:w-14 sm:rounded-2xl'
 
   const iconSize = size === 'sm' ? 'h-5 w-5' : size === 'lg' ? 'h-8 w-8' : 'h-6 w-6'
   const color = getCategoryColor(category)

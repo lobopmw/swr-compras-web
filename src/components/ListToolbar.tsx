@@ -5,7 +5,7 @@ import {
   FilterX,
   ListChecks,
   Square,
-  Trash2,
+  Trash2, SlidersHorizontal
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { formatCurrency } from '../types/compras'
@@ -57,6 +57,8 @@ const selectClass =
 
 export function ListToolbar(props: ListToolbarProps) {
   const [menuOpen, setMenuOpen] = useState(false)
+  // No celular os filtros ficam recolhidos atrás do botão "Filtros".
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -80,15 +82,15 @@ export function ListToolbar(props: ListToolbarProps) {
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/80 dark:bg-[#0d1424]">
+    <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800/80 dark:bg-[#0d1424] sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800/70">
+        <div className="flex w-full rounded-xl bg-slate-100 p-1 dark:bg-slate-800/70 sm:inline-flex sm:w-auto">
           {statusButtons.map((b) => (
             <button
               key={b.value}
               type="button"
               onClick={() => props.onStatus(b.value)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`flex-1 whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-semibold transition min-[400px]:text-xs sm:flex-none sm:px-3 sm:py-1.5 ${
                 props.status === b.value
                   ? 'bg-white text-slate-900 shadow-xs dark:bg-emerald-600 dark:text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
@@ -99,6 +101,18 @@ export function ListToolbar(props: ListToolbarProps) {
           ))}
         </div>
 
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((v) => !v)}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold sm:hidden ${
+            filtersOpen || props.hasActiveFilters
+              ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+              : 'border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200'
+          }`}
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+          Filtros{props.hasActiveFilters ? ' •' : ''}
+        </button>
         <div className="relative ml-auto" ref={menuRef}>
           <button
             type="button"
@@ -139,7 +153,7 @@ export function ListToolbar(props: ListToolbarProps) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className={`${filtersOpen ? 'grid' : 'hidden'} grid-cols-2 gap-2 sm:grid sm:grid-cols-4`}>
         <select
           value={props.category ?? ''}
           onChange={(e) => props.onCategory(e.target.value || null)}
