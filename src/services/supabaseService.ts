@@ -338,17 +338,15 @@ export async function adminUpdateUserAccess(
   updates: { isActive?: boolean },
 ): Promise<void> {
   const fresh = await refreshAccessTokenIfNeeded(session)
-  const resp = await fetch(
-    `${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(targetUserId)}`,
-    {
-      method: 'PATCH',
-      headers: { ...baseHeaders(fresh.accessToken), Prefer: 'return=minimal' },
-      body: JSON.stringify({
-        is_active: updates.isActive,
-        updated_at: new Date().toISOString(),
-      }),
-    },
-  )
+  const resp = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_update_user_access`, {
+    method: 'POST',
+    headers: baseHeaders(fresh.accessToken),
+    body: JSON.stringify({
+      target_user_id: targetUserId,
+      new_is_active: updates.isActive ?? null,
+      new_role: null,
+    }),
+  })
   if (!resp.ok) throw new Error(await parseError(resp, 'Erro ao atualizar acesso.'))
 }
 
