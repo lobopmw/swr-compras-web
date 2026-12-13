@@ -27,13 +27,19 @@ import {
   Trash2,
   TrendingDown,
   Wallet,
-  X, Smartphone
+  X,
+  Smartphone,
+  ScanLine,
+  QrCode,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AdminUsersModal } from './components/AdminUsersModal'
 import { usePendingUsers } from './hooks/usePendingUsers'
 import { APP_PAGE_URL } from './utils/appInvite'
 import { InviteAppModal } from './components/InviteAppModal'
+import { ShareListQrModal } from './components/ShareListQrModal'
+import { ScanListQrModal, type QrImportPlan } from './components/ScanListQrModal'
+import { applyQrImport } from './utils/qrTransfer'
 import { AuthGateScreen } from './components/AuthGateScreen'
 import { CategoryDonutChart, type DonutCategoryEntry } from './components/CategoryDonutChart'
 import {
@@ -138,6 +144,8 @@ export default function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false)
   const [isInviteOpen, setIsInviteOpen] = useState(false)
+  const [isShareQrOpen, setIsShareQrOpen] = useState(false)
+  const [isScanQrOpen, setIsScanQrOpen] = useState(false)
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [openSidebarSection, setOpenSidebarSection] = useState<
@@ -624,6 +632,39 @@ export default function App() {
     setFlyerReview(null)
     setActiveTab('lists')
     showToast(`${newItems.length} produto(s) adicionado(s) à lista!`)
+  }
+
+  function handleImportFromQr(plan: QrImportPlan) {
+    const nowIso = new Date().toISOString()
+    let sessionId = plan.targetSessionId
+    let createdSession: BackupSession | null = null
+    if (sessionId === null) {
+      sessionId = snapshot.sessions.reduce((max, s) => Math.max(max, s.id), 0) + 1
+      createdSession = {
+        id: sessionId,
+        list_name: plan.newListName,
+        store_name: 'Supermercado',
+        status: 'active',
+        is_active: 1,
+        created_at: nowIso,
+        completed_at: null,
+        payments_json: '[]',
+      }
+    }
+    const sid = sessionId
+    const preview = applyQrImport(snapshot.items, sid, plan, nowIso, generateUuid)
+    setSnapshot((prev) => ({
+      ...prev,
+      sessions: createdSession ? [...prev.sessions, createdSession] : prev.sessions,
+      items: applyQrImport(prev.items, sid, plan, nowIso, generateUuid).items,
+    }))
+    setSelectedSessionId(sid)
+    setActiveTab('lists')
+    setIsScanQrOpen(false)
+    const parts = []
+    if (preview.added) parts.push(`${preview.added} adicionado(s)`)
+    if (preview.merged) parts.push(`${preview.merged} somado(s) a itens que já existiam`)
+    showToast(`Lista recebida: ${parts.join(', ') || 'nada novo'}.`)
   }
 
   function handleSaveFlyerOffers(drafts: FlyerProductDraft[], storeName: string) {
@@ -1406,6 +1447,26 @@ export default function App() {
                   </div>
                 </div>
 
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsScanQrOpen(true)}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <ScanLine className="h-4 w-4 text-emerald-500" />
+                    Ler QR de outra lista
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!currentSession || currentSessionItems.length === 0}
+                    onClick={() => setIsShareQrOpen(true)}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <QrCode className="h-4 w-4 text-emerald-500" />
+                    Compartilhar por QR
+                  </button>
+                </div>
+
                 {currentSession && currentSessionItems.length > 0 && (
                   <ListToolbar
                     status={statusFilter}
@@ -2080,6 +2141,20 @@ export default function App() {
             onChanged={refreshPending}
           />
           <InviteAppModal isOpen={isInviteOpen} onClose={() => setIsInviteOpen(false)} />
+          <ShareListQrModal
+            isOpen={isShareQrOpen}
+            listName={currentSession?.list_name ?? ''}
+            items={currentSessionItems}
+            onClose={() => setIsShareQrOpen(false)}
+          />
+          <ScanListQrModal
+            isOpen={isScanQrOpen}
+            sessions={activeSessions}
+            defaultSessionId={currentSession?.id ?? null}
+            items={snapshot.items}
+            onClose={() => setIsScanQrOpen(false)}
+            onConfirm={handleImportFromQr}
+          />
           <ProfileModal
             isOpen={isProfileModalOpen}
             session={authSession}
