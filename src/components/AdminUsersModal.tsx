@@ -1,4 +1,4 @@
-import { CheckCircle2, Loader2, Shield, Trash2, UserCheck, UserX, X } from 'lucide-react'
+import { CheckCircle2, Loader2, Send, Shield, Smartphone, Trash2, UserCheck, UserX, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
   adminDeleteUser,
@@ -7,6 +7,7 @@ import {
   type AuthSession,
   type UserProfile,
 } from '../services/supabaseService'
+import { InviteAppModal } from './InviteAppModal'
 
 interface AdminUsersModalProps {
   isOpen: boolean
@@ -19,6 +20,9 @@ export function AdminUsersModal({ isOpen, session, onClose }: AdminUsersModalPro
   const [loading, setLoading] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [invite, setInvite] = useState<{ open: boolean; name?: string; headline?: string }>({
+    open: false,
+  })
 
   useEffect(() => {
     if (!isOpen) return
@@ -40,6 +44,14 @@ export function AdminUsersModal({ isOpen, session, onClose }: AdminUsersModalPro
       setUsers((prev) =>
         prev.map((u) => (u.id === user.id ? { ...u, isActive: !u.isActive } : u)),
       )
+      if (!user.isActive) {
+        // Acabou de aprovar: oferece enviar o app/link para a pessoa.
+        setInvite({
+          open: true,
+          name: user.fullName,
+          headline: `${user.fullName || user.email} foi aprovado(a). Quer avisar e enviar o app?`,
+        })
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao atualizar usuário.')
     } finally {
@@ -91,6 +103,15 @@ export function AdminUsersModal({ isOpen, session, onClose }: AdminUsersModalPro
           </button>
         </div>
 
+        <button
+          type="button"
+          onClick={() => setInvite({ open: true })}
+          className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+        >
+          <Smartphone className="h-4 w-4" />
+          Convidar / enviar app
+        </button>
+
         {error && (
           <p className="mb-3 rounded-xl bg-rose-500/10 px-3 py-2 text-xs text-rose-400">{error}</p>
         )}
@@ -133,6 +154,14 @@ export function AdminUsersModal({ isOpen, session, onClose }: AdminUsersModalPro
                     <div className="flex shrink-0 items-center gap-1.5">
                       <button
                         type="button"
+                        onClick={() => setInvite({ open: true, name: user.fullName })}
+                        className="rounded-lg bg-emerald-500/10 p-1.5 text-emerald-500 hover:bg-emerald-500/20"
+                        title="Enviar o app para esta pessoa"
+                      >
+                        <Send className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
                         disabled={busyId === user.id}
                         onClick={() => handleToggleActive(user)}
                         className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
@@ -171,6 +200,15 @@ export function AdminUsersModal({ isOpen, session, onClose }: AdminUsersModalPro
             })}
           </ul>
         )}
+      </div>
+      {/* Fora do clique do fundo deste modal (fechar o convite não fecha a lista) */}
+      <div onClick={(e) => e.stopPropagation()}>
+        <InviteAppModal
+          isOpen={invite.open}
+          recipientName={invite.name}
+          headline={invite.headline}
+          onClose={() => setInvite({ open: false })}
+        />
       </div>
     </div>
   )

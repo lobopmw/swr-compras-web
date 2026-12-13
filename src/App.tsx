@@ -27,10 +27,11 @@ import {
   Trash2,
   TrendingDown,
   Wallet,
-  X,
+  X, Smartphone
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AdminUsersModal } from './components/AdminUsersModal'
+import { InviteAppModal } from './components/InviteAppModal'
 import { AuthGateScreen } from './components/AuthGateScreen'
 import { CategoryDonutChart, type DonutCategoryEntry } from './components/CategoryDonutChart'
 import {
@@ -134,6 +135,7 @@ export default function App() {
   const [isNewListOpen, setIsNewListOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false)
+  const [isInviteOpen, setIsInviteOpen] = useState(false)
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [openSidebarSection, setOpenSidebarSection] = useState<
@@ -1026,6 +1028,19 @@ export default function App() {
                   >
                     <Shield className="h-3.5 w-3.5 text-emerald-500" />
                     Usuários (Admin)
+                  </button>
+                )}
+                {authSession?.profile?.role === 'admin' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsInviteOpen(true)
+                      setIsMobileMenuOpen(false)
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white"
+                  >
+                    <Smartphone className="h-3.5 w-3.5 text-emerald-500" />
+                    Convidar / enviar app
                   </button>
                 )}
               </div>
@@ -2033,6 +2048,7 @@ export default function App() {
             session={authSession}
             onClose={() => setIsAdminModalOpen(false)}
           />
+          <InviteAppModal isOpen={isInviteOpen} onClose={() => setIsInviteOpen(false)} />
           <ProfileModal
             isOpen={isProfileModalOpen}
             session={authSession}
