@@ -40,6 +40,7 @@ import { usePendingUsers } from './hooks/usePendingUsers'
 import { APP_PAGE_URL, WEB_APP_URL } from './utils/appInvite'
 import { InviteAppModal } from './components/InviteAppModal'
 import { ChartsPage } from './components/ChartsPage'
+import { SavedOffersPanel } from './components/SavedOffersPanel'
 import { InstallAppModal, InstallHint, PwaStatusBanners, type PwaAccent } from './pwa/PwaUi'
 import { ShareListQrModal } from './components/ShareListQrModal'
 import { ScanListQrModal, type QrImportPlan } from './components/ScanListQrModal'
@@ -1913,73 +1914,27 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Ofertas Salvas com fotos reais */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-card">
-                <h2 className="mb-4 text-base font-bold text-slate-900 dark:text-white">
-                  Ofertas salvas ({snapshot.savedOffers.length})
-                </h2>
-                {snapshot.savedOffers.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-slate-500">
-                    Nenhuma oferta salva ainda. Envie um encarte acima ou salve ofertas pelo app.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                    {snapshot.savedOffers.map((offer, idx) => (
-                      <div
-                        key={`${offer.product_name}-${idx}`}
-                        className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-well"
-                      >
-                        <div className="flex items-start gap-3">
-                          <ProductAvatar
-                            productName={offer.product_name}
-                            brand={offer.brand}
-                            category={inferCategoryFromName(offer.product_name)}
-                            imageUri={offer.image_uri}
-                            size="md"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                              {offer.store_name}
-                            </span>
-                            <p className="mt-1.5 line-clamp-2 text-sm font-bold text-slate-900 dark:text-white">
-                              {offer.product_name}
-                            </p>
-                            {offer.brand && <p className="text-xs text-slate-400">{offer.brand}</p>}
-                            <p className="mt-1.5 text-lg font-extrabold text-brand-700 dark:text-brand-400">
-                              {formatCurrency(offer.price)}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="mt-3.5 flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleQuickAddToCurrentList(
-                                offer.product_name,
-                                offer.brand,
-                                inferCategoryFromName(offer.product_name),
-                                offer.price,
-                                offer.image_uri,
-                              )
-                            }
-                            className="flex-1 rounded-xl bg-brand-700 py-2 text-xs font-semibold text-white hover:bg-brand-800"
-                          >
-                            + Adicionar à lista
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteOffer(offer)}
-                            className="rounded-xl bg-rose-500/10 p-2 text-rose-500 hover:bg-rose-500/20"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              {/* Ofertas Salvas com filtros */}
+              <SavedOffersPanel
+                offers={snapshot.savedOffers}
+                lists={activeSessions}
+                currentListId={currentSession?.id ?? null}
+                onChangeList={setSelectedSessionId}
+                onAdd={(offer) =>
+                  handleSaveItem({
+                    product_name: offer.product_name,
+                    brand: offer.brand,
+                    category: inferCategoryFromName(offer.product_name),
+                    unit: 'un',
+                    quantity: 1,
+                    price: offer.price,
+                    notes: offer.store_name ? `Oferta ${offer.store_name}` : '',
+                    checked: 0,
+                    image_uri: offer.image_uri,
+                  })
+                }
+                onDelete={handleDeleteOffer}
+              />
             </div>
           )}
 
