@@ -9,10 +9,21 @@ interface InviteAppModalProps {
   recipientName?: string
   /** Texto de contexto, ex.: "Fulano foi aprovado." */
   headline?: string
+  /** Título do diálogo (padrão: "Convidar / enviar app"). */
+  title?: string
+  /** Mensagem inicial (padrão: convite com o link de download). */
+  initialMessage?: string
   onClose: () => void
 }
 
-export function InviteAppModal({ isOpen, recipientName, headline, onClose }: InviteAppModalProps) {
+export function InviteAppModal({
+  isOpen,
+  recipientName,
+  headline,
+  title,
+  initialMessage,
+  onClose,
+}: InviteAppModalProps) {
   const [phone, setPhone] = useState('')
   const [message, setMessage] = useState('')
   const [copied, setCopied] = useState<'link' | 'msg' | null>(null)
@@ -20,9 +31,9 @@ export function InviteAppModal({ isOpen, recipientName, headline, onClose }: Inv
   useEffect(() => {
     if (!isOpen) return
     setPhone('')
-    setMessage(defaultInviteMessage(recipientName))
+    setMessage(initialMessage ?? defaultInviteMessage(recipientName))
     setCopied(null)
-  }, [isOpen, recipientName])
+  }, [isOpen, recipientName, initialMessage])
 
   if (!isOpen) return null
 
@@ -66,7 +77,7 @@ export function InviteAppModal({ isOpen, recipientName, headline, onClose }: Inv
           <div className="flex items-center gap-2">
             <Smartphone className="h-5 w-5 text-emerald-500" />
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">Convidar / enviar app</h2>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">{title || 'Convidar / enviar app'}</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {headline || 'Envie o link de instalação do SWR Compras'}
               </p>

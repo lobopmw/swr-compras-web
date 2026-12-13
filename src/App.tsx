@@ -31,6 +31,8 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AdminUsersModal } from './components/AdminUsersModal'
+import { usePendingUsers } from './hooks/usePendingUsers'
+import { APP_PAGE_URL } from './utils/appInvite'
 import { InviteAppModal } from './components/InviteAppModal'
 import { AuthGateScreen } from './components/AuthGateScreen'
 import { CategoryDonutChart, type DonutCategoryEntry } from './components/CategoryDonutChart'
@@ -193,6 +195,11 @@ export default function App() {
   }, [])
 
   const isAuthorized = Boolean(authSession && authSession.profile?.isActive)
+  const isAdmin = isAuthorized && authSession?.profile?.role === 'admin'
+  const { pendingCount, refreshPending } = usePendingUsers(authSession, isAdmin, (newOnes) => {
+    const who = newOnes.length === 1 ? newOnes[0].fullName || newOnes[0].email : `${newOnes.length} pessoas`
+    showToast(`Nova solicitação de acesso: ${who}. Veja em Usuários (Admin).`)
+  })
   // A IA roda no servidor (Edge Function gemini-proxy): basta estar logado e aprovado.
   const hasGeminiKey = isAuthorized
 
@@ -990,6 +997,11 @@ export default function App() {
               <span className="flex items-center gap-2">
                 <Settings className="h-3.5 w-3.5 text-indigo-400" />
                 Sistema
+                {pendingCount > 0 && (
+                  <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-bold normal-case tracking-normal text-white">
+                    {pendingCount}
+                  </span>
+                )}
               </span>
               <ChevronDown
                 className={`h-3.5 w-3.5 transition-transform ${
@@ -1028,6 +1040,11 @@ export default function App() {
                   >
                     <Shield className="h-3.5 w-3.5 text-emerald-500" />
                     Usuários (Admin)
+                    {pendingCount > 0 && (
+                      <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white">
+                        {pendingCount}
+                      </span>
+                    )}
                   </button>
                 )}
                 {authSession?.profile?.role === 'admin' && (
@@ -1173,9 +1190,14 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
-              className="rounded-xl border border-slate-200 p-2 text-slate-600 dark:border-slate-800 dark:text-slate-300"
+              className="relative rounded-xl border border-slate-200 p-2 text-slate-600 dark:border-slate-800 dark:text-slate-300"
             >
               <Menu className="h-5 w-5" />
+              {pendingCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">
+                  {pendingCount}
+                </span>
+              )}
             </button>
             <SwrComprasLogo />
           </div>
@@ -2046,7 +2068,16 @@ export default function App() {
           <AdminUsersModal
             isOpen={isAdminModalOpen}
             session={authSession}
-            onClose={() => setIsAdminModalOpen(false)}
+            onClose={() => {
+              setIsAdminModalOpen(false)
+              void refreshPending()
+            }}
+            appName="SWR Compras"
+            appUrl="https://compras.swrdev.com.br/"
+            accent="emerald"
+            subtitle="Compartilhado com o SWR Finanças e o app Android"
+            accessExtraLine={`No Android, baixe o app: ${APP_PAGE_URL}`}
+            onChanged={refreshPending}
           />
           <InviteAppModal isOpen={isInviteOpen} onClose={() => setIsInviteOpen(false)} />
           <ProfileModal
