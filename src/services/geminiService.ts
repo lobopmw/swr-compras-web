@@ -1,19 +1,24 @@
-const GEMINI_API_KEY_STORAGE = 'swr_compras_web_gemini_api_key_v1'
-const GEMINI_MODEL = 'gemini-3.5-flash-lite'
-const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`
+import { callGeminiProxy } from './supabaseService'
 
-export function loadGeminiApiKey(): string {
+// Chave antiga (versões anteriores guardavam no navegador). Só é lida para
+// migrar para o servidor e depois apagada.
+const LEGACY_GEMINI_API_KEY_STORAGE = 'swr_compras_web_gemini_api_key_v1'
+const GEMINI_MODEL = 'gemini-3.5-flash-lite'
+
+export function takeLegacyGeminiApiKey(): string {
   try {
-    return (localStorage.getItem(GEMINI_API_KEY_STORAGE) ?? '').trim()
+    return (localStorage.getItem(LEGACY_GEMINI_API_KEY_STORAGE) ?? '').trim()
   } catch {
     return ''
   }
 }
 
-export function saveGeminiApiKey(key: string): void {
-  const clean = key.trim()
-  if (clean) localStorage.setItem(GEMINI_API_KEY_STORAGE, clean)
-  else localStorage.removeItem(GEMINI_API_KEY_STORAGE)
+export function clearLegacyGeminiApiKey(): void {
+  try {
+    localStorage.removeItem(LEGACY_GEMINI_API_KEY_STORAGE)
+  } catch {
+    // ignore
+  }
 }
 
 export interface ProductAnalysisResult {
@@ -49,31 +54,21 @@ export function fileToBase64(file: File): Promise<{ base64: string; mimeType: st
 }
 
 async function callGeminiJson(prompt: string, base64: string, mimeType: string, schema: unknown) {
-  const apiKey = loadGeminiApiKey()
-  if (!apiKey) {
-    throw new Error(
-      'Chave da Gemini API não configurada. Abra Configurações na barra lateral para inserir sua API Key.',
-    )
-  }
-
-  const resp = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [
-        {
-          parts: [
-            { text: prompt },
-            { inline_data: { mime_type: mimeType, data: base64 } },
-          ],
-        },
-      ],
-      generationConfig: {
-        temperature: 0.1,
-        responseMimeType: 'application/json',
-        responseSchema: schema,
+  const resp = await callGeminiProxy({
+    model: GEMINI_MODEL,
+    contents: [
+      {
+        parts: [
+          { text: prompt },
+          { inline_data: { mime_type: mimeType, data: base64 } },
+        ],
       },
-    }),
+    ],
+    generationConfig: {
+      temperature: 0.1,
+      responseMimeType: 'application/json',
+      responseSchema: schema,
+    },
   })
 
   if (!resp.ok) {
@@ -84,8 +79,10 @@ async function callGeminiJson(prompt: string, base64: string, mimeType: string, 
     } catch {
       // ignore
     }
-    if (resp.status === 400 || resp.status === 403) {
-      throw new Error(`Chave da Gemini API inválida ou sem permissão (${detail}).`)
+    if (resp.status === 401) throw new Error('Sessão expirada. Entre novamente para usar a IA.')
+    if (resp.status === 403) throw new Error(detail)
+    if (resp.status === 429) {
+      throw new Error('Limite de uso da IA atingido. Aguarde um pouco e tente novamente.')
     }
     throw new Error(`Falha ao analisar imagem: ${detail}`)
   }

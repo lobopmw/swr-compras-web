@@ -37,7 +37,11 @@ import { ProductAvatar } from './components/ProductAvatar'
 import { ProfileModal } from './components/ProfileModal'
 import { SettingsModal } from './components/SettingsModal'
 import { SwrComprasLogo } from './components/SwrComprasLogo'
-import { analyzeFlyerPhoto, loadGeminiApiKey } from './services/geminiService'
+import {
+  analyzeFlyerPhoto,
+  clearLegacyGeminiApiKey,
+  takeLegacyGeminiApiKey,
+} from './services/geminiService'
 import {
   findNearbyMarkets,
   getBrowserLocation,
@@ -58,6 +62,7 @@ import {
   updateMyFullName,
   uploadComprasCloudBackup,
   type AuthSession,
+  setMyGeminiKey,
 } from './services/supabaseService'
 import {
   formatCurrency,
@@ -82,7 +87,6 @@ export default function App() {
   const [snapshot, setSnapshot] = useState<LocalBackupSnapshot>(loadLocalSnapshot)
   const [theme, setTheme] = useState<'light' | 'dark'>(loadTheme)
   const [avatarDataUrl, setAvatarDataUrl] = useState<string>(loadAvatar)
-  const [hasGeminiKey, setHasGeminiKey] = useState<boolean>(() => Boolean(loadGeminiApiKey()))
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('lists')
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null)
@@ -157,6 +161,18 @@ export default function App() {
   }, [])
 
   const isAuthorized = Boolean(authSession && authSession.profile?.isActive)
+  // A IA roda no servidor (Edge Function gemini-proxy): basta estar logado e aprovado.
+  const hasGeminiKey = isAuthorized
+
+  // Migração: chave antiga guardada no navegador vai para o servidor e é apagada daqui.
+  useEffect(() => {
+    if (!isAuthorized || !authSession) return
+    const legacyKey = takeLegacyGeminiApiKey()
+    if (!legacyKey) return
+    setMyGeminiKey(authSession, legacyKey)
+      .then(() => clearLegacyGeminiApiKey())
+      .catch(() => {})
+  }, [isAuthorized, authSession])
 
   // Pull inicial silencioso
   useEffect(() => {
@@ -956,7 +972,7 @@ export default function App() {
                   }`}
                 >
                   <KeyRound className="h-3.5 w-3.5" />
-                  {hasGeminiKey ? 'Gemini IA ativo' : 'Configurar API Key'}
+                  {hasGeminiKey ? 'Gemini IA ativo' : 'Entre para usar a IA'}
                 </button>
 
                 <button
@@ -1396,7 +1412,7 @@ export default function App() {
                         ? 'Lendo encarte...'
                         : hasGeminiKey
                           ? 'Enviar encarte'
-                          : 'Configurar API Key'}
+                          : 'Entre para usar a IA'}
                     </button>
                     <input
                       ref={flyerInputRef}
@@ -1731,10 +1747,8 @@ export default function App() {
       <SettingsModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
-        onSaved={(hasKey) => {
-          setHasGeminiKey(hasKey)
-          showToast(hasKey ? 'Chave Gemini API salva!' : 'Chave Gemini removida.')
-        }}
+        session={authSession}
+        onMessage={(message) => showToast(message)}
       />
 
       {authSession && (
