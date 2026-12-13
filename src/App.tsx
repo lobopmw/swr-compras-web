@@ -602,7 +602,36 @@ export default function App() {
     await processFlyerFile(file)
   }
 
-  function handleAddFlyerProductsToList(drafts: FlyerProductDraft[]) {
+  /** Itens de encarte/banner viram ofertas (sem repetir a mesma oferta já salva). */
+  function flyerDraftsToNewOffers(
+    drafts: FlyerProductDraft[],
+    storeName: string,
+    existing: BackupOffer[],
+    nowIso: string,
+  ): BackupOffer[] {
+    const keyOf = (o: Pick<BackupOffer, 'store_name' | 'product_name' | 'brand' | 'price'>) =>
+      `${o.store_name.trim().toLowerCase()}|${o.product_name.trim().toLowerCase()}|${(o.brand || '').trim().toLowerCase()}|${Number(o.price).toFixed(2)}`
+    const seen = new Set(existing.map(keyOf))
+    const out: BackupOffer[] = []
+    for (const d of drafts) {
+      if (!d.productName.trim() || !(d.price > 0)) continue
+      const offer: BackupOffer = {
+        store_name: storeName,
+        product_name: d.condition ? `${d.productName} (${d.condition})` : d.productName,
+        brand: d.brand,
+        price: d.price,
+        image_uri: d.imageUri,
+        created_at: nowIso,
+      }
+      const k = keyOf(offer)
+      if (seen.has(k)) continue
+      seen.add(k)
+      out.push(offer)
+    }
+    return out
+  }
+
+  function handleAddFlyerProductsToList(drafts: FlyerProductDraft[], storeName: string) {
     const nowIso = new Date().toISOString()
     let targetSessionId = currentSession?.id ?? null
     let createdSession: BackupSession | null = null
@@ -634,15 +663,17 @@ export default function App() {
       image_uri: d.imageUri,
       created_at: nowIso,
     }))
+    // Itens vindos de encarte/banner também ficam guardados em Ofertas
     setSnapshot((prev) => ({
       ...prev,
       sessions: createdSession ? [...prev.sessions, createdSession] : prev.sessions,
       items: [...newItems, ...prev.items],
+      savedOffers: [...flyerDraftsToNewOffers(drafts, storeName, prev.savedOffers, nowIso), ...prev.savedOffers],
     }))
     if (createdSession) setSelectedSessionId(createdSession.id)
     setFlyerReview(null)
     setActiveTab('lists')
-    showToast(`${newItems.length} produto(s) adicionado(s) à lista!`)
+    showToast(`${newItems.length} produto(s) adicionado(s) à lista e guardado(s) em Ofertas!`)
   }
 
   function handleImportFromQr(plan: QrImportPlan) {
@@ -680,20 +711,17 @@ export default function App() {
 
   function handleSaveFlyerOffers(drafts: FlyerProductDraft[], storeName: string) {
     const nowIso = new Date().toISOString()
-    const newOffers: BackupOffer[] = drafts.map((d) => ({
-      store_name: storeName,
-      product_name: d.condition ? `${d.productName} (${d.condition})` : d.productName,
-      brand: d.brand,
-      price: d.price,
-      image_uri: d.imageUri,
-      created_at: nowIso,
-    }))
+    const newOffers = flyerDraftsToNewOffers(drafts, storeName, snapshot.savedOffers, nowIso)
     setSnapshot((prev) => ({
       ...prev,
-      savedOffers: [...newOffers, ...prev.savedOffers],
+      savedOffers: [...flyerDraftsToNewOffers(drafts, storeName, prev.savedOffers, nowIso), ...prev.savedOffers],
     }))
     setFlyerReview(null)
-    showToast(`${newOffers.length} oferta(s) salva(s) de ${storeName}!`)
+    showToast(
+      newOffers.length
+        ? `${newOffers.length} oferta(s) salva(s) de ${storeName}!`
+        : 'Essas ofertas já estavam salvas.',
+    )
   }
 
   async function handleSaveProfile(fullName: string, nextAvatar: string) {
@@ -2248,7 +2276,7 @@ export default function App() {
         products={flyerReview?.products ?? []}
         targetListName={currentSession?.list_name ?? 'Lista da Semana'}
         onClose={() => setFlyerReview(null)}
-        onAddToList={(selected) => handleAddFlyerProductsToList(selected)}
+        onAddToList={handleAddFlyerProductsToList}
         onSaveOffers={handleSaveFlyerOffers}
       />
 
