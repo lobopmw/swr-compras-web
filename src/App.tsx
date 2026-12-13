@@ -1,5 +1,7 @@
 import {
   Camera,
+  CheckCircle2,
+  Circle,
   ChevronDown,
   Copy,
   ExternalLink,
@@ -36,6 +38,11 @@ import {
   type FlyerProductDraft,
 } from './components/FlyerProductsModal'
 import { ItemModal } from './components/ItemModal'
+import {
+  ListToolbar,
+  type ItemSort,
+  type ItemStatusFilter,
+} from './components/ListToolbar'
 import { NewListModal } from './components/NewListModal'
 import { ProductAvatar } from './components/ProductAvatar'
 import { ProfileModal } from './components/ProfileModal'
@@ -98,6 +105,15 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
   const [selectedHistoryId, setSelectedHistoryId] = useState<number | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
+  const [statusFilter, setStatusFilter] = useState<ItemStatusFilter>('all')
+  const [brandFilter, setBrandFilter] = useState<string | null>(null)
+  const [onlyDeals, setOnlyDeals] = useState(false)
+  const [itemSort, setItemSort] = useState<ItemSort>('category')
+  // Desfazer remoções em massa: guarda os itens removidos por alguns segundos.
+  const [undoState, setUndoState] = useState<{ label: string; removed: BackupItem[] } | null>(
+    null,
+  )
+  const undoTimerRef = useRef<number | null>(null)
 
   // Mercados próximos + Análise de encarte
   const [nearbyMarkets, setNearbyMarkets] = useState<NearbyMarket[]>([])
@@ -285,9 +301,23 @@ export default function App() {
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
   }, [snapshot.items, currentSession])
 
+  const brandOptions = useMemo(() => {
+    const set = new Set<string>()
+    for (const it of currentSessionItems) {
+      const b = (it.brand || '').trim()
+      if (b) set.add(b)
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  }, [currentSessionItems])
+
   const filteredCurrentItems = useMemo(() => {
-    return currentSessionItems.filter((it) => {
+    const lineTotal = (it: BackupItem) => (Number(it.price) || 0) * (Number(it.quantity) || 1)
+    const list = currentSessionItems.filter((it) => {
       if (selectedCategory && (it.category || 'Outros') !== selectedCategory) return false
+      if (statusFilter === 'pending' && it.checked) return false
+      if (statusFilter === 'checked' && !it.checked) return false
+      if (brandFilter && (it.brand || '').trim() !== brandFilter) return false
+      if (onlyDeals && !(it.notes || '').trim()) return false
       if (searchTerm.trim()) {
         const q = searchTerm.toLowerCase()
         return (
@@ -298,10 +328,67 @@ export default function App() {
       }
       return true
     })
-  }, [currentSessionItems, selectedCategory, searchTerm])
+    const byName = (a: BackupItem, b: BackupItem) =>
+      a.product_name.localeCompare(b.product_name, 'pt-BR')
+    switch (itemSort) {
+      case 'name':
+        return [...list].sort(byName)
+      case 'priceAsc':
+        return [...list].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0))
+      case 'priceDesc':
+        return [...list].sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0))
+      case 'totalDesc':
+        return [...list].sort((a, b) => lineTotal(b) - lineTotal(a))
+      default:
+        return list
+    }
+  }, [
+    currentSessionItems,
+    selectedCategory,
+    searchTerm,
+    statusFilter,
+    brandFilter,
+    onlyDeals,
+    itemSort,
+  ])
+
+  const filteredTotal = useMemo(
+    () =>
+      filteredCurrentItems.reduce(
+        (s, it) => s + (Number(it.price) || 0) * (Number(it.quantity) || 1),
+        0,
+      ),
+    [filteredCurrentItems],
+  )
+  const checkedCount = useMemo(
+    () => currentSessionItems.filter((it) => it.checked).length,
+    [currentSessionItems],
+  )
+  const hasActiveFilters =
+    selectedCategory !== null ||
+    statusFilter !== 'all' ||
+    brandFilter !== null ||
+    onlyDeals ||
+    itemSort !== 'category' ||
+    searchTerm.trim() !== ''
+
+  function clearItemFilters() {
+    setSelectedCategory(null)
+    setStatusFilter('all')
+    setBrandFilter(null)
+    setOnlyDeals(false)
+    setItemSort('category')
+    setSearchTerm('')
+  }
 
   // Agrupa itens filtrados por categoria para evitar listão gigante
   const groupedItemsByCategory = useMemo(() => {
+    // Com outra ordenação, mostra tudo num bloco só, na ordem escolhida.
+    if (itemSort !== 'category') {
+      return filteredCurrentItems.length > 0
+        ? ([['Itens', filteredCurrentItems]] as [string, BackupItem[]][])
+        : []
+    }
     const map = new Map<string, BackupItem[]>()
     for (const item of filteredCurrentItems) {
       const cat = item.category || 'Outros'
@@ -310,7 +397,7 @@ export default function App() {
       map.set(cat, list)
     }
     return Array.from(map.entries()).sort((a, b) => b[1].length - a[1].length)
-  }, [filteredCurrentItems])
+  }, [filteredCurrentItems, itemSort])
 
   const activeListStats = useMemo(() => {
     let total = 0
@@ -655,6 +742,66 @@ export default function App() {
       items: prev.items.filter((it) => it !== item),
     }))
     showToast('Produto removido.')
+  }
+
+  function handleToggleChecked(item: BackupItem) {
+    setSnapshot((prev) => ({
+      ...prev,
+      items: prev.items.map((it) => (it === item ? { ...it, checked: it.checked ? 0 : 1 } : it)),
+    }))
+  }
+
+  function setAllChecked(value: 0 | 1) {
+    if (!currentSession) return
+    const sessionId = currentSession.id
+    setSnapshot((prev) => ({
+      ...prev,
+      items: prev.items.map((it) =>
+        it.session_id === sessionId && it.checked !== value ? { ...it, checked: value } : it,
+      ),
+    }))
+    showToast(value ? 'Todos os itens marcados.' : 'Todos os itens desmarcados.')
+  }
+
+  function removeItemsWithUndo(toRemove: BackupItem[], label: string) {
+    if (toRemove.length === 0) return
+    const removeSet = new Set(toRemove)
+    setSnapshot((prev) => ({ ...prev, items: prev.items.filter((it) => !removeSet.has(it)) }))
+    if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current)
+    setUndoState({ label, removed: toRemove })
+    undoTimerRef.current = window.setTimeout(() => setUndoState(null), 8000)
+  }
+
+  function handleUndoRemove() {
+    if (!undoState) return
+    const restored = undoState.removed
+    setSnapshot((prev) => {
+      const present = new Set(prev.items)
+      return { ...prev, items: [...restored.filter((it) => !present.has(it)), ...prev.items] }
+    })
+    if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current)
+    setUndoState(null)
+    showToast(`${restored.length} item(ns) restaurado(s).`)
+  }
+
+  function handleRemoveCheckedItems() {
+    const marked = currentSessionItems.filter((it) => it.checked)
+    if (marked.length === 0) return
+    if (!window.confirm(`Remover ${marked.length} item(ns) marcado(s) da lista?`)) return
+    removeItemsWithUndo(marked, `${marked.length} item(ns) marcado(s) removido(s).`)
+  }
+
+  function handleClearWholeList() {
+    if (!currentSession || currentSessionItems.length === 0) return
+    const n = currentSessionItems.length
+    if (
+      !window.confirm(
+        `Limpar a lista "${currentSession.list_name}"? Os ${n} item(ns) serão removidos.`,
+      )
+    )
+      return
+    removeItemsWithUndo([...currentSessionItems], `Lista limpa: ${n} item(ns) removido(s).`)
+    clearItemFilters()
   }
 
   function handleDuplicateSessionToActive(sourceSession: BackupSession) {
@@ -1207,51 +1354,41 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Chips rápidos de filtro por categoria */}
-                {currentListCategoryEntries.length > 1 && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCategory(null)}
-                      className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                        selectedCategory === null
-                          ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                          : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-[#0d1424] dark:text-slate-300 dark:ring-slate-800'
-                      }`}
-                    >
-                      Todas ({currentSessionItems.length})
-                    </button>
-                    {currentListCategoryEntries.map((entry) => {
-                      const active = selectedCategory === entry.category
-                      const color = getCategoryColor(entry.category)
-                      return (
-                        <button
-                          key={entry.category}
-                          type="button"
-                          onClick={() => setSelectedCategory(active ? null : entry.category)}
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
-                            active
-                              ? 'text-white shadow-xs'
-                              : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-[#0d1424] dark:text-slate-300 dark:ring-slate-800'
-                          }`}
-                          style={active ? { backgroundColor: color } : undefined}
-                        >
-                          <span
-                            className="h-2 w-2 rounded-full"
-                            style={{ backgroundColor: active ? '#ffffff' : color }}
-                          />
-                          {entry.category} ({entry.count})
-                        </button>
-                      )
-                    })}
-                  </div>
+                {currentSession && currentSessionItems.length > 0 && (
+                  <ListToolbar
+                    status={statusFilter}
+                    onStatus={setStatusFilter}
+                    category={selectedCategory}
+                    onCategory={setSelectedCategory}
+                    categoryOptions={currentListCategoryEntries}
+                    brand={brandFilter}
+                    onBrand={setBrandFilter}
+                    brandOptions={brandOptions}
+                    onlyDeals={onlyDeals}
+                    onOnlyDeals={setOnlyDeals}
+                    sort={itemSort}
+                    onSort={setItemSort}
+                    shownCount={filteredCurrentItems.length}
+                    totalCount={currentSessionItems.length}
+                    shownTotal={filteredTotal}
+                    pendingCount={currentSessionItems.length - checkedCount}
+                    checkedCount={checkedCount}
+                    hasActiveFilters={hasActiveFilters}
+                    onClearFilters={clearItemFilters}
+                    onCheckAll={() => setAllChecked(1)}
+                    onUncheckAll={() => setAllChecked(0)}
+                    onRemoveChecked={handleRemoveCheckedItems}
+                    onClearList={handleClearWholeList}
+                  />
                 )}
 
                 {/* Grid agrupado por categoria (sem listão interminável) */}
                 {groupedItemsByCategory.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center dark:border-slate-800 dark:bg-[#0d1424]">
                     <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                      Nenhum produto nesta lista ainda
+                      {currentSessionItems.length > 0
+                        ? 'Nenhum item corresponde aos filtros'
+                        : 'Nenhum produto nesta lista ainda'}
                     </p>
                     <p className="mt-1 text-xs text-slate-400">
                       Clique em &ldquo;Adicionar produto&rdquo; ou escolha itens nas abas de Ofertas e Preços.
@@ -1260,7 +1397,7 @@ export default function App() {
                 ) : (
                   <div className="space-y-5">
                     {groupedItemsByCategory.map(([catName, catItems]) => {
-                      const color = getCategoryColor(catName)
+                      const color = itemSort === 'category' ? getCategoryColor(catName) : '#10b981'
                       const catTotal = catItems.reduce(
                         (s, it) => s + (Number(it.price) || 0) * (Number(it.quantity) || 1),
                         0,
@@ -1298,8 +1435,22 @@ export default function App() {
                               return (
                                 <div
                                   key={item.uuid || `${item.product_name}-${idx}`}
-                                  className="group flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 transition hover:border-emerald-400/50 hover:bg-white dark:border-slate-800/80 dark:bg-[#090f1d] dark:hover:border-emerald-500/35 dark:hover:bg-[#0f172a]"
+                                  className={`group flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 transition hover:border-emerald-400/50 hover:bg-white dark:border-slate-800/80 dark:bg-[#090f1d] dark:hover:border-emerald-500/35 dark:hover:bg-[#0f172a] ${
+                                    item.checked ? 'opacity-60' : ''
+                                  }`}
                                 >
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleChecked(item)}
+                                    title={item.checked ? 'Tirar do carrinho' : 'Marcar como no carrinho'}
+                                    className="shrink-0 text-slate-300 hover:text-emerald-500 dark:text-slate-600"
+                                  >
+                                    {item.checked ? (
+                                      <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                                    ) : (
+                                      <Circle className="h-5 w-5" />
+                                    )}
+                                  </button>
                                   <ProductAvatar
                                     productName={item.product_name}
                                     brand={item.brand}
@@ -1309,7 +1460,11 @@ export default function App() {
                                   />
 
                                   <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                                    <p
+                                      className={`truncate text-sm font-bold text-slate-900 dark:text-white ${
+                                        item.checked ? 'line-through' : ''
+                                      }`}
+                                    >
                                       {item.product_name}
                                     </p>
                                     <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
@@ -1871,6 +2026,19 @@ export default function App() {
             onSaveProfile={handleSaveProfile}
           />
         </>
+      )}
+
+      {undoState && (
+        <div className="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-xl ring-1 ring-white/10">
+          <span>{undoState.label}</span>
+          <button
+            type="button"
+            onClick={handleUndoRemove}
+            className="rounded-lg bg-emerald-500 px-3 py-1 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+          >
+            Desfazer
+          </button>
+        </div>
       )}
 
       {toast && (
