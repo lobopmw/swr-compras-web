@@ -47,7 +47,7 @@ function parseNumber(text: string): number {
 }
 
 const inputClass =
-  'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white'
+  'w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-night dark:text-white'
 
 export function FlyerProductsModal({
   isOpen,
@@ -127,7 +127,7 @@ export function FlyerProductsModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92dvh] w-full max-w-3xl flex-col rounded-t-2xl bg-white shadow-2xl dark:border dark:border-slate-800 dark:bg-[#0d1424] sm:rounded-2xl"
+        className="flex max-h-[92dvh] w-full max-w-3xl flex-col rounded-t-2xl bg-white shadow-2xl dark:border dark:border-slate-800 dark:bg-card sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-5 dark:border-slate-800">
@@ -265,7 +265,7 @@ export function FlyerProductsModal({
             type="button"
             disabled={selectedRows.length === 0 || busy}
             onClick={handleAdd}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ListPlus className="h-4 w-4" />}
             Adicionar à lista “{targetListName}” ({selectedRows.length})

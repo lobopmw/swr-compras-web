@@ -89,7 +89,7 @@ export function SettingsModal({ isOpen, onClose, session, onMessage }: SettingsM
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-t-2xl bg-white p-6 shadow-2xl dark:border dark:border-slate-800 dark:bg-[#0d1424] sm:rounded-2xl"
+        className="w-full max-w-md rounded-t-2xl bg-white p-6 shadow-2xl dark:border dark:border-slate-800 dark:bg-card sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-5 flex items-center justify-between">
@@ -158,7 +158,7 @@ export function SettingsModal({ isOpen, onClose, session, onMessage }: SettingsM
                   onChange={(e) => setApiKey(e.target.value)}
                   placeholder="AIzaSy..."
                   autoComplete="off"
-                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-3.5 pr-10 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-3.5 pr-10 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-night dark:text-white"
                 />
                 <button
                   type="button"

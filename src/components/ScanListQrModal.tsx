@@ -244,12 +244,12 @@ export function ScanListQrModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl dark:border dark:border-slate-800 dark:bg-[#0d1424] sm:rounded-2xl"
+        className="flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl dark:border dark:border-slate-800 dark:bg-card sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <ScanLine className="h-5 w-5 text-emerald-500" />
+            <ScanLine className="h-5 w-5 text-brand-600" />
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 {stage === 'scan' ? 'Ler QR de outra lista' : 'Conferir antes de adicionar'}
@@ -275,7 +275,7 @@ export function ScanListQrModal({
             <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-slate-950">
               <video ref={videoRef} playsInline muted className="h-full w-full object-cover" />
               {cameraState === 'on' && (
-                <div className="pointer-events-none absolute inset-[12%] rounded-2xl border-2 border-emerald-400/80" />
+                <div className="pointer-events-none absolute inset-[12%] rounded-2xl border-2 border-brand-400/80" />
               )}
               {cameraState !== 'on' && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-slate-300">
@@ -287,7 +287,7 @@ export function ScanListQrModal({
                       <button
                         type="button"
                         onClick={() => void startCamera()}
-                        className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                        className="rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800"
                       >
                         Abrir câmera
                       </button>
@@ -298,7 +298,7 @@ export function ScanListQrModal({
             </div>
 
             {message && (
-              <p className="rounded-xl bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+              <p className="rounded-xl bg-brand-500/10 px-3 py-2 text-xs font-semibold text-brand-700 dark:text-brand-400">
                 {message}
               </p>
             )}
@@ -323,7 +323,7 @@ export function ScanListQrModal({
                 type="button"
                 disabled={pages.size === 0}
                 onClick={() => goReview(pages)}
-                className="rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-40"
+                className="rounded-xl bg-brand-700 px-3 py-2.5 text-xs font-bold text-white hover:bg-brand-800 disabled:opacity-40"
               >
                 {pages.size > 0 && totalPages > pages.size
                   ? `Revisar o que li (${pages.size}/${totalPages})`
@@ -372,7 +372,7 @@ export function ScanListQrModal({
                 <div className="flex gap-3">
                   <button
                     type="button"
-                    className="font-semibold text-emerald-600"
+                    className="font-semibold text-brand-700"
                     onClick={() => setRows((r) => r.map((x) => ({ ...x, selected: true })))}
                   >
                     Marcar todos
@@ -464,7 +464,7 @@ export function ScanListQrModal({
                 </div>
                 <div>
                   <p className="text-[10px] uppercase tracking-wider text-slate-500">Entrando</p>
-                  <p className="text-sm font-bold text-emerald-600">+ {money(totals.incomingTotal)}</p>
+                  <p className="text-sm font-bold text-brand-700">+ {money(totals.incomingTotal)}</p>
                 </div>
                 <div>
                   <p className="text-[10px] uppercase tracking-wider text-slate-500">Novo total</p>
@@ -481,7 +481,7 @@ export function ScanListQrModal({
                     rows,
                   })
                 }
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-40"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-3 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-40"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 Adicionar {selectedCount} {selectedCount === 1 ? 'item' : 'itens'}

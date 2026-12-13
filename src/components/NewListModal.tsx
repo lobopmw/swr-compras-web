@@ -32,7 +32,7 @@ export function NewListModal({ isOpen, onClose, onCreate }: NewListModalProps) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-t-2xl bg-white p-6 shadow-2xl dark:border dark:border-slate-800 dark:bg-[#0d1424] sm:rounded-2xl"
+        className="w-full max-w-sm rounded-t-2xl bg-white p-6 shadow-2xl dark:border dark:border-slate-800 dark:bg-card sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -60,7 +60,7 @@ export function NewListModal({ isOpen, onClose, onCreate }: NewListModalProps) {
               value={listName}
               onChange={(e) => setListName(e.target.value)}
               placeholder="Ex: Compra do mês, Churrasco, Feira"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-night dark:text-white"
             />
           </div>
 
@@ -73,7 +73,7 @@ export function NewListModal({ isOpen, onClose, onCreate }: NewListModalProps) {
               value={storeName}
               onChange={(e) => setStoreName(e.target.value)}
               placeholder="Ex: Atacadão, Assaí, Big"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-night dark:text-white"
             />
           </div>
 
@@ -87,7 +87,7 @@ export function NewListModal({ isOpen, onClose, onCreate }: NewListModalProps) {
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-500"
+              className="rounded-xl bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-800"
             >
               Criar lista
             </button>

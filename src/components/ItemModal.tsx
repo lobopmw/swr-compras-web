@@ -183,7 +183,7 @@ export function ItemModal({
       onClick={onClose}
     >
       <div
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-6 shadow-2xl dark:border dark:border-slate-800 dark:bg-[#0d1424] sm:rounded-2xl"
+        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-6 shadow-2xl dark:border dark:border-slate-800 dark:bg-card sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -256,7 +256,7 @@ export function ItemModal({
                 value={productName}
                 onChange={(e) => handleNameChange(e.target.value)}
                 placeholder="Ex: Arroz 5kg, Leite Integral, Café"
-                className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
+                className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-night dark:text-white"
               />
               <button
                 type="button"
@@ -277,7 +277,7 @@ export function ItemModal({
 
           {/* Resultados do catálogo Open Food Facts */}
           {catalogResults.length > 0 && (
-            <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-[#070c18]">
+            <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-night">
               <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Selecione para preencher com foto real
               </p>
@@ -313,14 +313,14 @@ export function ItemModal({
           )}
 
           {imageUri && (
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-[#070c18]">
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-night">
               <div className="flex items-center gap-2.5">
                 <img
                   src={imageUri}
                   alt="Preview"
                   className="h-11 w-11 rounded-lg bg-white object-contain p-0.5"
                 />
-                <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                <span className="text-xs font-medium text-brand-700 dark:text-brand-400">
                   Imagem real vinculada ao produto
                 </span>
               </div>
@@ -344,7 +344,7 @@ export function ItemModal({
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
                 placeholder="Ex: Tio João"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-night dark:text-white"
               />
             </div>
 
@@ -358,7 +358,7 @@ export function ItemModal({
                   setCategory(e.target.value)
                   setCategoryTouched(true)
                 }}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-night dark:text-white"
               >
                 {PRODUCT_CATEGORIES.map((c) => (
                   <option key={c.name} value={c.name}>
@@ -379,7 +379,7 @@ export function ItemModal({
                 inputMode="decimal"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-night dark:text-white"
               />
             </div>
 
@@ -390,7 +390,7 @@ export function ItemModal({
               <select
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-night dark:text-white"
               >
                 {PRODUCT_UNITS.map((u) => (
                   <option key={u} value={u}>
@@ -410,7 +410,7 @@ export function ItemModal({
                 placeholder="0,00"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-night dark:text-white"
               />
             </div>
           </div>
@@ -424,7 +424,7 @@ export function ItemModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ex: Sem lactose, pacote grande"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-night dark:text-white"
             />
           </div>
 
@@ -440,7 +440,7 @@ export function ItemModal({
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-500"
+              className="rounded-xl bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-800"
             >
               {editingItem ? 'Salvar' : 'Adicionar'}
             </button>

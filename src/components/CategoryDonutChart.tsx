@@ -89,7 +89,7 @@ export function CategoryDonutChart({
   })
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800/80 dark:bg-[#0d1424]">
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800/80 dark:bg-card">
       <div className="mb-3 flex items-center justify-between">
         <div>
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">{title}</h2>
@@ -99,7 +99,7 @@ export function CategoryDonutChart({
           <button
             type="button"
             onClick={() => onSelectCategory(null)}
-            className="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-300"
+            className="rounded-lg bg-brand-500/15 px-2.5 py-1 text-xs font-semibold text-brand-700 dark:text-brand-300"
           >
             Ver todas
           </button>
@@ -209,7 +209,7 @@ export function CategoryDonutChart({
                     onClick={() => onSelectCategory(isSelected ? null : item.category)}
                     className={`w-full rounded-xl p-2 text-left transition ${
                       isSelected
-                        ? 'bg-slate-100 ring-1 ring-emerald-500/60 dark:bg-slate-800'
+                        ? 'bg-slate-100 ring-1 ring-brand-500/60 dark:bg-slate-800'
                         : 'hover:bg-slate-50 dark:hover:bg-slate-800/60'
                     } ${isDimmed ? 'opacity-40 hover:opacity-85' : 'opacity-100'}`}
                   >

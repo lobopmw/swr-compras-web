@@ -88,8 +88,8 @@ export function AuthGateScreen({
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-[#070c18] px-4 py-10 text-slate-100">
-      <div className="w-full max-w-md rounded-3xl border border-slate-800 bg-[#0d1424] p-7 shadow-2xl">
+    <div className="flex min-h-dvh items-center justify-center bg-night px-4 py-10 text-slate-100">
+      <div className="w-full max-w-md rounded-3xl border border-slate-800 bg-card p-7 shadow-2xl">
         <div className="mb-6 flex justify-center">
           <SwrComprasLogo />
         </div>
@@ -115,7 +115,7 @@ export function AuthGateScreen({
                 type="button"
                 disabled={loading}
                 onClick={handleRecheckApproval}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-60"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
               >
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -147,7 +147,7 @@ export function AuthGateScreen({
               </p>
             </div>
 
-            <div className="mb-5 grid grid-cols-2 gap-1.5 rounded-xl bg-[#070c18] p-1">
+            <div className="mb-5 grid grid-cols-2 gap-1.5 rounded-xl bg-night p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -155,7 +155,7 @@ export function AuthGateScreen({
                   setError('')
                 }}
                 className={`rounded-lg py-2 text-xs font-semibold transition ${
-                  mode === 'login' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
+                  mode === 'login' ? 'bg-brand-700 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 Entrar
@@ -167,7 +167,7 @@ export function AuthGateScreen({
                   setError('')
                 }}
                 className={`rounded-lg py-2 text-xs font-semibold transition ${
-                  mode === 'signup' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
+                  mode === 'signup' ? 'bg-brand-700 text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 Criar conta
@@ -187,7 +187,7 @@ export function AuthGateScreen({
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Seu nome"
-                      className="w-full rounded-xl border border-slate-700 bg-[#070c18] py-2.5 pl-10 pr-3.5 text-sm text-white outline-none focus:border-emerald-500"
+                      className="w-full rounded-xl border border-slate-700 bg-night py-2.5 pl-10 pr-3.5 text-sm text-white outline-none focus:border-brand-500"
                     />
                   </div>
                 </div>
@@ -203,7 +203,7 @@ export function AuthGateScreen({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="seu@email.com"
-                    className="w-full rounded-xl border border-slate-700 bg-[#070c18] py-2.5 pl-10 pr-3.5 text-sm text-white outline-none focus:border-emerald-500"
+                    className="w-full rounded-xl border border-slate-700 bg-night py-2.5 pl-10 pr-3.5 text-sm text-white outline-none focus:border-brand-500"
                   />
                 </div>
               </div>
@@ -218,13 +218,13 @@ export function AuthGateScreen({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-xl border border-slate-700 bg-[#070c18] py-2.5 pl-10 pr-3.5 text-sm text-white outline-none focus:border-emerald-500"
+                    className="w-full rounded-xl border border-slate-700 bg-night py-2.5 pl-10 pr-3.5 text-sm text-white outline-none focus:border-brand-500"
                   />
                 </div>
               </div>
 
               {info && (
-                <p className="rounded-xl bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+                <p className="rounded-xl bg-brand-500/10 px-3 py-2 text-xs text-brand-300">
                   {info}
                 </p>
               )}
@@ -235,7 +235,7 @@ export function AuthGateScreen({
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-60"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-800 disabled:opacity-60"
               >
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

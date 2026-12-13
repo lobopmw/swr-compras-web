@@ -56,12 +56,12 @@ export function ShareListQrModal({ isOpen, listName, items, onClose }: ShareList
       onClick={onClose}
     >
       <div
-        className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl dark:border dark:border-slate-800 dark:bg-[#0d1424] sm:rounded-2xl"
+        className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl dark:border dark:border-slate-800 dark:bg-card sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <QrIcon className="h-5 w-5 text-emerald-500" />
+            <QrIcon className="h-5 w-5 text-brand-600" />
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-white">Compartilhar por QR</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">{listName}</p>

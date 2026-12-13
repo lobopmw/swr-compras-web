@@ -94,7 +94,7 @@ export function ProfileModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-t-2xl bg-white p-6 shadow-2xl dark:border dark:border-slate-800 dark:bg-[#0d1424] sm:rounded-2xl"
+        className="w-full max-w-sm rounded-t-2xl bg-white p-6 shadow-2xl dark:border dark:border-slate-800 dark:bg-card sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-5 flex items-center justify-between">
@@ -118,17 +118,17 @@ export function ProfileModal({
                 <img
                   src={previewAvatar}
                   alt="Foto de perfil"
-                  className="h-24 w-24 rounded-full object-cover ring-2 ring-emerald-500/60"
+                  className="h-24 w-24 rounded-full object-cover ring-2 ring-brand-500/60"
                 />
               ) : (
-                <div className="flex h-24 w-24 items-center justify-center rounded-full bg-emerald-600/15 text-emerald-500 ring-2 ring-emerald-500/30">
+                <div className="flex h-24 w-24 items-center justify-center rounded-full bg-brand-600/15 text-brand-600 ring-2 ring-brand-500/30">
                   <User className="h-10 w-10" />
                 </div>
               )}
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white shadow-md hover:bg-emerald-500"
+                className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-white shadow-md hover:bg-brand-800"
               >
                 <Camera className="h-4 w-4" />
               </button>
@@ -170,7 +170,7 @@ export function ProfileModal({
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Seu nome"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-night dark:text-white"
             />
           </div>
 
@@ -187,7 +187,7 @@ export function ProfileModal({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               Salvar

@@ -935,11 +935,11 @@ export default function App() {
 
   if (authChecking) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#070c18] text-slate-300">
+      <div className="flex min-h-dvh items-center justify-center bg-night text-slate-300">
         <div className="flex flex-col items-center gap-3">
           <SwrComprasLogo />
           <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
+            <Loader2 className="h-4 w-4 animate-spin text-brand-400" />
             Carregando suas listas...
           </div>
         </div>
@@ -998,7 +998,7 @@ export default function App() {
         </div>
 
         <div>
-          <p className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500">
+          <p className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">
             Navegação
           </p>
           <nav className="space-y-0.5">
@@ -1016,7 +1016,7 @@ export default function App() {
                   }}
                   className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[13px] transition ${
                     isActive
-                      ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 font-semibold text-emerald-600 ring-1 ring-emerald-500/25 dark:text-emerald-300'
+                      ? 'bg-gradient-to-r from-brand-500/20 to-brand-500/10 font-semibold text-brand-700 ring-1 ring-brand-500/25 dark:text-brand-300'
                       : 'font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white'
                   }`}
                 >
@@ -1047,7 +1047,7 @@ export default function App() {
                 <Settings className="h-3.5 w-3.5 text-indigo-400" />
                 Sistema
                 {pendingCount > 0 && (
-                  <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-bold normal-case tracking-normal text-white">
+                  <span className="rounded-full bg-amber-500 px-1.5 text-[10px] font-bold normal-case tracking-normal text-amber-950">
                     {pendingCount}
                   </span>
                 )}
@@ -1074,7 +1074,7 @@ export default function App() {
                   </span>
                   <span
                     className={`h-2 w-2 rounded-full ${
-                      hasGeminiKey ? 'bg-emerald-500' : 'bg-amber-400'
+                      hasGeminiKey ? 'bg-brand-500' : 'bg-amber-400'
                     }`}
                   />
                 </button>
@@ -1087,7 +1087,7 @@ export default function App() {
                     }}
                     className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white"
                   >
-                    <Shield className="h-3.5 w-3.5 text-emerald-500" />
+                    <Shield className="h-3.5 w-3.5 text-brand-600" />
                     Usuários (Admin)
                     {pendingCount > 0 && (
                       <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white">
@@ -1105,7 +1105,7 @@ export default function App() {
                     }}
                     className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white"
                   >
-                    <Smartphone className="h-3.5 w-3.5 text-emerald-500" />
+                    <Smartphone className="h-3.5 w-3.5 text-brand-600" />
                     Convidar / enviar app
                   </button>
                 )}
@@ -1120,7 +1120,7 @@ export default function App() {
               className="flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white"
             >
               <span className="flex items-center gap-2">
-                <ExternalLink className="h-3.5 w-3.5 text-emerald-500" />
+                <ExternalLink className="h-3.5 w-3.5 text-brand-600" />
                 Ecossistema SWR
               </span>
               <ChevronDown
@@ -1133,7 +1133,7 @@ export default function App() {
               <div className="mt-1 ml-3 space-y-1 border-l border-slate-200 pl-2 dark:border-slate-800">
                 <a
                   href="https://financas.swrdev.com.br/"
-                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-600 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-300 dark:hover:border-blue-500/40 dark:hover:text-blue-400"
+                  className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-600 dark:border-slate-800 dark:bg-card dark:text-slate-300 dark:hover:border-blue-500/40 dark:hover:text-blue-400"
                 >
                   <span className="flex items-center gap-2">
                     <Wallet className="h-3.5 w-3.5 text-blue-500" />
@@ -1149,7 +1149,7 @@ export default function App() {
 
       {/* Rodapé da sidebar compacto */}
       <div className="space-y-2 pt-2.5">
-        <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800/80 dark:bg-[#0d1424]">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800/80 dark:bg-card">
           <div className="space-y-1 text-[11px]">
             <div className="flex items-center justify-between">
               <span className="text-slate-500 dark:text-slate-400">Listas abertas</span>
@@ -1159,14 +1159,14 @@ export default function App() {
             </div>
             <div className="flex items-center justify-between">
               <span className="text-slate-500 dark:text-slate-400">Total histórico</span>
-              <span className="font-bold text-emerald-500">
+              <span className="font-bold text-brand-700 dark:text-brand-400">
                 {formatCurrency(historySummary.totalSpent)}
               </span>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-2.5 dark:border-slate-800/80 dark:bg-[#0d1424]">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-2.5 dark:border-slate-800/80 dark:bg-card">
           <button
             type="button"
             onClick={() => {
@@ -1179,10 +1179,10 @@ export default function App() {
               <img
                 src={avatarDataUrl}
                 alt={firstName}
-                className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-emerald-500/40"
+                className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-brand-500/40"
               />
             ) : (
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-700 text-xs font-bold text-white">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-700 to-brand-800 text-xs font-bold text-white">
                 {userInitial}
               </span>
             )}
@@ -1210,9 +1210,9 @@ export default function App() {
   )
 
   return (
-    <div className="flex min-h-dvh bg-slate-100 text-slate-900 transition-colors dark:bg-[#060a14] dark:text-slate-100">
+    <div className="flex min-h-dvh bg-paper text-slate-900 transition-colors dark:bg-night dark:text-slate-100">
       {/* Sidebar Desktop */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-slate-200 bg-white dark:border-slate-800/70 dark:bg-[#0a101f] lg:block">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-slate-200 bg-white dark:border-slate-800/70 dark:bg-panel lg:block">
         {sidebarContent}
       </aside>
 
@@ -1223,7 +1223,7 @@ export default function App() {
           onClick={() => setIsMobileMenuOpen(false)}
         >
           <aside
-            className="h-full w-72 max-w-[85vw] overflow-y-auto border-r border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] dark:border-slate-800 dark:bg-[#0a101f]"
+            className="h-full w-72 max-w-[85vw] overflow-y-auto border-r border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] dark:border-slate-800 dark:bg-panel"
             onClick={(e) => e.stopPropagation()}
           >
             {sidebarContent}
@@ -1234,7 +1234,7 @@ export default function App() {
       {/* Área Principal */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Header Mobile */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0a101f]/95 lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-brand-900 bg-brand-800 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md dark:border-slate-800/80 dark:bg-panel/95 lg:hidden">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -1243,26 +1243,26 @@ export default function App() {
             >
               <Menu className="h-5 w-5" />
               {pendingCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-amber-950">
                   {pendingCount}
                 </span>
               )}
             </button>
-            <SwrComprasLogo />
+            <SwrComprasLogo onDark />
           </div>
           <button
             type="button"
             onClick={() => setIsProfileModalOpen(true)}
-            className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1 pl-1 pr-2.5 dark:border-slate-800 dark:bg-slate-900"
+            className="flex items-center gap-2 rounded-full border border-white/20 bg-white/10 py-1 pl-1 pr-2.5 dark:border-slate-800 dark:bg-slate-900"
           >
             {avatarDataUrl ? (
               <img src={avatarDataUrl} alt={firstName} className="h-6 w-6 rounded-full object-cover" />
             ) : (
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-700 text-[10px] font-bold text-white">
                 {userInitial}
               </span>
             )}
-            <span className="text-xs font-semibold text-slate-800 dark:text-white">{firstName}</span>
+            <span className="text-xs font-semibold text-white">{firstName}</span>
           </button>
         </header>
 
@@ -1279,7 +1279,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-300"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-card dark:text-slate-300"
                 aria-label="Alternar tema"
               >
                 {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
@@ -1287,7 +1287,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsNewListOpen(true)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-200"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-card dark:text-slate-200"
               >
                 <Plus className="h-4 w-4" />
                 Nova lista
@@ -1295,7 +1295,7 @@ export default function App() {
             </div>
           </div>
           {/* Hero Header Card moderno (sem botões manuais de sincronização) */}
-          <section className="hidden rounded-2xl border border-slate-200 bg-gradient-to-r from-white via-emerald-50/40 to-cyan-50/60 p-5 shadow-xs md:block dark:border-slate-800/80 dark:bg-gradient-to-r dark:from-[#0e1629] dark:via-[#0c1b29] dark:to-[#0f172a] sm:p-6">
+          <section className="hidden rounded-2xl border border-slate-200 bg-gradient-to-r from-white via-brand-50/40 to-cyan-50/60 p-5 shadow-xs md:block dark:border-slate-800/80 dark:bg-gradient-to-r dark:from-[#0e1629] dark:via-[#0c1b29] dark:to-[#0f172a] sm:p-6">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
               <div>
                 <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
@@ -1334,7 +1334,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-                  className="rounded-xl border border-slate-200 bg-white/90 p-2.5 text-slate-600 hover:bg-slate-100 dark:border-slate-700/80 dark:bg-[#090f1d] dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="rounded-xl border border-slate-200 bg-white/90 p-2.5 text-slate-600 hover:bg-slate-100 dark:border-slate-700/80 dark:bg-well dark:text-slate-300 dark:hover:bg-slate-800"
                   title="Alternar tema"
                 >
                   {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
@@ -1343,7 +1343,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsNewListOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-[#090f1d] dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-well dark:text-slate-200 dark:hover:bg-slate-800"
                 >
                   <Plus className="h-4 w-4" />
                   Nova lista
@@ -1355,7 +1355,7 @@ export default function App() {
                     setEditingItem(null)
                     setIsItemModalOpen(true)
                   }}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-emerald-600/25 transition hover:from-emerald-500 hover:to-teal-500"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-700 to-brand-800 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand-600/25 transition hover:from-brand-600 hover:to-brand-700"
                 >
                   <Sparkles className="h-4 w-4" />
                   Adicionar produto
@@ -1366,24 +1366,24 @@ export default function App() {
 
           {/* 4 KPI Cards com paleta moderna */}
           <section className="kpi-strip grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-emerald-50/40 p-5 dark:border-emerald-500/15 dark:from-[#0e1726] dark:to-[#0c1d22]">
+            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-brand-50/40 p-5 dark:border-brand-500/15 dark:from-card dark:to-[#0c1d22]">
               <div className="flex items-start justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Estimativa da lista
                 </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-500/25">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-700 to-brand-800 text-white shadow-sm shadow-brand-500/25">
                   <ShoppingBag className="h-4.5 w-4.5" />
                 </span>
               </div>
               <p className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">
                 {formatCurrency(activeListStats.total)}
               </p>
-              <p className="mt-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              <p className="mt-1.5 text-xs font-medium text-brand-700 dark:text-brand-400">
                 {currentSession ? currentSession.list_name : 'Nenhuma lista ativa'}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-sky-50/40 p-5 dark:border-sky-500/15 dark:from-[#0e1726] dark:to-[#0c1829]">
+            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-sky-50/40 p-5 dark:border-sky-500/15 dark:from-card dark:to-[#0c1829]">
               <div className="flex items-start justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Produtos planejados
@@ -1401,7 +1401,7 @@ export default function App() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-indigo-50/40 p-5 dark:border-indigo-500/15 dark:from-[#0e1726] dark:to-[#13142b]">
+            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-indigo-50/40 p-5 dark:border-indigo-500/15 dark:from-card dark:to-[#13142b]">
               <div className="flex items-start justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Histórico de compras
@@ -1419,7 +1419,7 @@ export default function App() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-amber-50/40 p-5 dark:border-amber-500/15 dark:from-[#0e1726] dark:to-[#1e1812]">
+            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-amber-50/40 p-5 dark:border-amber-500/15 dark:from-card dark:to-[#1e1812]">
               <div className="flex items-start justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Ofertas & Preços
@@ -1442,7 +1442,7 @@ export default function App() {
             <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-7 xl:col-span-8">
                 {/* Barra de seleção de lista + busca */}
-                <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/80 dark:bg-[#0d1424] sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/80 dark:bg-card sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap items-center gap-2">
                     {activeSessions.length === 0 ? (
                       <span className="text-xs text-slate-400">
@@ -1459,7 +1459,7 @@ export default function App() {
                           }}
                           className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                             currentSession?.id === s.id
-                              ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-xs'
+                              ? 'bg-gradient-to-r from-brand-700 to-brand-800 text-white shadow-xs'
                               : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800/90 dark:text-slate-300 dark:hover:bg-slate-700'
                           }`}
                         >
@@ -1477,7 +1477,7 @@ export default function App() {
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       placeholder="Buscar na lista..."
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#070c18] dark:text-white"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-night dark:text-white"
                     />
                   </div>
                 </div>
@@ -1486,9 +1486,9 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setIsScanQrOpen(true)}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-200 dark:hover:bg-slate-800"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-card dark:text-slate-200 dark:hover:bg-slate-800"
                   >
-                    <ScanLine className="h-4 w-4 text-emerald-500" />
+                    <ScanLine className="h-4 w-4 text-brand-600" />
                     <span className="min-[400px]:hidden">Ler QR</span>
                     <span className="hidden min-[400px]:inline">Ler QR de outra lista</span>
                   </button>
@@ -1496,9 +1496,9 @@ export default function App() {
                     type="button"
                     disabled={!currentSession || currentSessionItems.length === 0}
                     onClick={() => setIsShareQrOpen(true)}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-200 dark:hover:bg-slate-800"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 dark:border-slate-800 dark:bg-card dark:text-slate-200 dark:hover:bg-slate-800"
                   >
-                    <QrCode className="h-4 w-4 text-emerald-500" />
+                    <QrCode className="h-4 w-4 text-brand-600" />
                     <span className="min-[400px]:hidden">Enviar por QR</span>
                     <span className="hidden min-[400px]:inline">Compartilhar por QR</span>
                   </button>
@@ -1534,20 +1534,20 @@ export default function App() {
 
                 {/* Grid agrupado por categoria (sem listão interminável) */}
                 {groupedItemsByCategory.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center dark:border-slate-800 dark:bg-[#0d1424]">
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center dark:border-slate-800 dark:bg-card">
                     <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
                       {currentSessionItems.length > 0
                         ? 'Nenhum item corresponde aos filtros'
                         : 'Nenhum produto nesta lista ainda'}
                     </p>
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                       Clique em &ldquo;Adicionar produto&rdquo; ou escolha itens nas abas de Ofertas e Preços.
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-5">
                     {groupedItemsByCategory.map(([catName, catItems]) => {
-                      const color = itemSort === 'category' ? getCategoryColor(catName) : '#10b981'
+                      const color = itemSort === 'category' ? getCategoryColor(catName) : '#16a34a'
                       const catTotal = catItems.reduce(
                         (s, it) => s + (Number(it.price) || 0) * (Number(it.quantity) || 1),
                         0,
@@ -1556,7 +1556,7 @@ export default function App() {
                       return (
                         <div
                           key={catName}
-                          className="cat-group rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800/80 dark:bg-[#0d1424]"
+                          className="cat-group rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-slate-800/80 dark:bg-card"
                         >
                           <div className="mb-3.5 flex items-center justify-between border-b border-slate-100 pb-2.5 dark:border-slate-800/80">
                             <div className="flex items-center gap-2">
@@ -1567,7 +1567,7 @@ export default function App() {
                               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                                 {catName}
                               </h3>
-                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
                                 {catItems.length}
                               </span>
                             </div>
@@ -1585,7 +1585,7 @@ export default function App() {
                               return (
                                 <div
                                   key={item.uuid || `${item.product_name}-${idx}`}
-                                  className={`item-row group flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 transition hover:border-emerald-400/50 hover:bg-white dark:border-slate-800/80 dark:bg-[#090f1d] dark:hover:border-emerald-500/35 dark:hover:bg-[#0f172a] ${
+                                  className={`item-row group flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 transition hover:border-brand-400/50 hover:bg-white dark:border-slate-800/80 dark:bg-well dark:hover:border-brand-500/35 dark:hover:bg-[#0f172a] ${
                                     item.checked ? 'opacity-60' : ''
                                   }`}
                                 >
@@ -1593,10 +1593,10 @@ export default function App() {
                                     type="button"
                                     onClick={() => handleToggleChecked(item)}
                                     title={item.checked ? 'Tirar do carrinho' : 'Marcar como no carrinho'}
-                                    className="tap-target shrink-0 text-slate-300 hover:text-emerald-500 dark:text-slate-600"
+                                    className="tap-target shrink-0 text-slate-300 hover:text-brand-600 dark:text-slate-600"
                                   >
                                     {item.checked ? (
-                                      <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                                      <CheckCircle2 className="h-5 w-5 text-brand-600" />
                                     ) : (
                                       <Circle className="h-5 w-5" />
                                     )}
@@ -1623,12 +1623,12 @@ export default function App() {
                                       {item.price > 0 ? ` × ${formatCurrency(item.price)}` : ''}
                                     </p>
                                     {item.notes && (
-                                      <p className="mt-0.5 truncate text-[10px] text-slate-400">
+                                      <p className="mt-0.5 truncate text-[10px] text-slate-500 dark:text-slate-400">
                                         {item.notes}
                                       </p>
                                     )}
                                     <div className="mt-1.5 flex items-center justify-between gap-2">
-                                      <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
+                                      <span className="text-xs font-extrabold text-brand-700 dark:text-brand-400">
                                         {subtotal > 0 ? formatCurrency(subtotal) : 'Sem preço'}
                                       </span>
                                       <div className="flex items-center gap-0.5 opacity-80 transition group-hover:opacity-100">
@@ -1669,9 +1669,9 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowListChart((v) => !v)}
-                  className="mb-2 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 dark:border-slate-800 dark:bg-[#0d1424] dark:text-slate-300 lg:hidden"
+                  className="mb-2 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 dark:border-slate-800 dark:bg-card dark:text-slate-300 lg:hidden"
                 >
-                  <PieChart className="h-4 w-4 text-emerald-500" />
+                  <PieChart className="h-4 w-4 text-brand-600" />
                   {showListChart ? 'Esconder gráfico' : 'Ver gráfico por categoria'}
                 </button>
                 <div className={showListChart ? '' : 'hidden lg:block'}>
@@ -1691,7 +1691,7 @@ export default function App() {
             <div className="space-y-6">
               {/* Bloco 1: Localizar mercados próximos + Extrair Encarte IA */}
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-sky-50/60 p-5 dark:border-sky-500/20 dark:from-[#0d1424] dark:to-[#0c1a2e]">
+                <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-sky-50/60 p-5 dark:border-sky-500/20 dark:from-card dark:to-[#0c1a2e]">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-500 text-white shadow-sm shadow-sky-500/30">
@@ -1711,7 +1711,7 @@ export default function App() {
                       type="button"
                       disabled={loadingMarkets}
                       onClick={handleLocateMarkets}
-                      className="inline-flex items-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-sky-500 disabled:opacity-60"
+                      className="inline-flex items-center gap-2 rounded-xl bg-sky-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-sky-600 disabled:opacity-60"
                     >
                       {loadingMarkets ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -1731,7 +1731,7 @@ export default function App() {
                       {nearbyMarkets.map((m) => (
                         <div
                           key={m.id}
-                          className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-[#070c18]"
+                          className="rounded-xl border border-slate-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-night"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
@@ -1758,7 +1758,7 @@ export default function App() {
                               href={m.offersSearchUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-600 hover:bg-emerald-600/25 dark:text-emerald-400"
+                              className="inline-flex items-center gap-1 rounded-lg bg-brand-600/15 px-2.5 py-1 text-[11px] font-semibold text-brand-700 hover:bg-brand-600/25 dark:text-brand-400"
                             >
                               Ver ofertas
                               <ExternalLink className="h-3 w-3" />
@@ -1771,7 +1771,7 @@ export default function App() {
                 </div>
 
                 {/* Leitor de encarte com Gemini IA */}
-                <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-indigo-50/60 p-5 dark:border-indigo-500/20 dark:from-[#0d1424] dark:to-[#141430]">
+                <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-indigo-50/60 p-5 dark:border-indigo-500/20 dark:from-card dark:to-[#141430]">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm shadow-indigo-500/30">
@@ -1822,7 +1822,7 @@ export default function App() {
               </div>
 
               {/* Portais Oficiais de Ofertas */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-[#0d1424]">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-card">
                 <h2 className="mb-3.5 text-base font-bold text-slate-900 dark:text-white">
                   Portais oficiais de ofertas e tabloides
                 </h2>
@@ -1833,7 +1833,7 @@ export default function App() {
                       href={portal.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-[#090f1d] dark:hover:border-slate-700"
+                      className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-well dark:hover:border-slate-700"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
@@ -1843,7 +1843,7 @@ export default function App() {
                           >
                             {portal.badgeText}
                           </span>
-                          <ExternalLink className="h-3.5 w-3.5 text-slate-400 transition group-hover:text-emerald-500" />
+                          <ExternalLink className="h-3.5 w-3.5 text-slate-400 transition group-hover:text-brand-600" />
                         </div>
                         <p className="mt-2.5 text-sm font-bold text-slate-900 dark:text-white">
                           {portal.shortName}
@@ -1861,7 +1861,7 @@ export default function App() {
               </div>
 
               {/* Ofertas Salvas com fotos reais */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-[#0d1424]">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-card">
                 <h2 className="mb-4 text-base font-bold text-slate-900 dark:text-white">
                   Ofertas salvas ({snapshot.savedOffers.length})
                 </h2>
@@ -1874,7 +1874,7 @@ export default function App() {
                     {snapshot.savedOffers.map((offer, idx) => (
                       <div
                         key={`${offer.product_name}-${idx}`}
-                        className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#090f1d]"
+                        className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-well"
                       >
                         <div className="flex items-start gap-3">
                           <ProductAvatar
@@ -1892,7 +1892,7 @@ export default function App() {
                               {offer.product_name}
                             </p>
                             {offer.brand && <p className="text-xs text-slate-400">{offer.brand}</p>}
-                            <p className="mt-1.5 text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
+                            <p className="mt-1.5 text-lg font-extrabold text-brand-700 dark:text-brand-400">
                               {formatCurrency(offer.price)}
                             </p>
                           </div>
@@ -1910,7 +1910,7 @@ export default function App() {
                                 offer.image_uri,
                               )
                             }
-                            className="flex-1 rounded-xl bg-emerald-600 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+                            className="flex-1 rounded-xl bg-brand-700 py-2 text-xs font-semibold text-white hover:bg-brand-800"
                           >
                             + Adicionar à lista
                           </button>
@@ -1935,7 +1935,7 @@ export default function App() {
             <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
               <div className="space-y-3 lg:col-span-7 xl:col-span-8">
                 {completedSessions.length === 0 ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white py-14 text-center dark:border-slate-800/80 dark:bg-[#0d1424]">
+                  <div className="rounded-2xl border border-slate-200 bg-white py-14 text-center dark:border-slate-800/80 dark:bg-card">
                     <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
                       Nenhuma compra concluída no histórico ainda.
                     </p>
@@ -1952,7 +1952,7 @@ export default function App() {
                     return (
                       <div
                         key={session.id}
-                        className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-[#0d1424]"
+                        className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-card"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div>
@@ -1967,7 +1967,7 @@ export default function App() {
                           </div>
 
                           <div className="flex items-center gap-2">
-                            <span className="text-lg font-extrabold text-emerald-500">
+                            <span className="text-lg font-extrabold text-brand-700 dark:text-brand-400">
                               {formatCurrency(stats.total)}
                             </span>
                             <button
@@ -1995,7 +1995,7 @@ export default function App() {
                             {sessionItems.map((it, idx) => (
                               <div
                                 key={it.uuid || idx}
-                                className="flex items-center gap-2.5 rounded-xl bg-slate-50 p-2.5 dark:bg-[#090f1d]"
+                                className="flex items-center gap-2.5 rounded-xl bg-slate-50 p-2.5 dark:bg-well"
                               >
                                 <ProductAvatar
                                   productName={it.product_name}
@@ -2039,7 +2039,7 @@ export default function App() {
 
           {/* ABA 4: PREÇOS & FREQUENTES com fotos reais */}
           {activeTab === 'prices' && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-[#0d1424]">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800/80 dark:bg-card">
               <h2 className="mb-4 text-base font-bold text-slate-900 dark:text-white">
                 Produtos frequentes e histórico de preços
               </h2>
@@ -2052,7 +2052,7 @@ export default function App() {
                   {monitoredPrices.map((p) => (
                     <div
                       key={`${p.productName}-${p.brand}`}
-                      className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-[#090f1d]"
+                      className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-well"
                     >
                       <div>
                         <div className="flex items-start gap-3">
@@ -2076,22 +2076,22 @@ export default function App() {
                           </div>
                         </div>
 
-                        <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-white p-2.5 text-center dark:bg-[#0d1424]">
+                        <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-white p-2.5 text-center dark:bg-card">
                           <div>
-                            <p className="text-[10px] text-slate-400">Último</p>
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400">Último</p>
                             <p className="text-xs font-bold text-slate-900 dark:text-white">
                               {formatCurrency(p.latestPrice)}
                             </p>
                           </div>
                           <div>
-                            <p className="text-[10px] text-slate-400">Menor</p>
-                            <p className="text-xs font-bold text-emerald-500">
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400">Menor</p>
+                            <p className="text-xs font-bold text-brand-700 dark:text-brand-400">
                               {formatCurrency(p.minPrice)}
                             </p>
                           </div>
                           <div>
-                            <p className="text-[10px] text-slate-400">Médio</p>
-                            <p className="text-xs font-bold text-sky-400">
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400">Médio</p>
+                            <p className="text-xs font-bold text-sky-700 dark:text-sky-400">
                               {formatCurrency(p.avgPrice)}
                             </p>
                           </div>
@@ -2109,7 +2109,7 @@ export default function App() {
                             p.imageUri,
                           )
                         }
-                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600/15 py-2 text-xs font-semibold text-emerald-600 hover:bg-emerald-600/25 dark:text-emerald-400"
+                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-600/15 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-600/25 dark:text-brand-400"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         Adicionar à lista
@@ -2123,7 +2123,7 @@ export default function App() {
         </main>
 
         {/* Barra inferior (celular e tablet) */}
-        <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:border-slate-800 dark:bg-[#0a101f]/95 lg:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:border-slate-800 dark:bg-panel/95 lg:hidden">
           <div className="mx-auto grid max-w-xl grid-cols-5">
             {navItems.map((item) => {
               const Icon = item.icon
@@ -2137,7 +2137,7 @@ export default function App() {
                     window.scrollTo({ top: 0 })
                   }}
                   className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
-                    active ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
+                    active ? 'text-brand-700 dark:text-brand-400' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   <Icon className="h-5 w-5" />
@@ -2153,7 +2153,7 @@ export default function App() {
               <Menu className="h-5 w-5" />
               Mais
               {pendingCount > 0 && (
-                <span className="absolute right-[22%] top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">
+                <span className="absolute right-[22%] top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-amber-950">
                   {pendingCount}
                 </span>
               )}
@@ -2170,7 +2170,7 @@ export default function App() {
               setIsItemModalOpen(true)
             }}
             aria-label="Adicionar produto"
-            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/40 md:hidden"
+            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-700 to-brand-800 text-white shadow-lg shadow-brand-600/40 md:hidden"
           >
             <Plus className="h-7 w-7" />
           </button>
@@ -2205,7 +2205,7 @@ export default function App() {
 
       {analyzingFlyer && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs">
-          <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-sm font-semibold text-slate-800 shadow-2xl dark:bg-[#0d1424] dark:text-white">
+          <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-sm font-semibold text-slate-800 shadow-2xl dark:bg-card dark:text-white">
             <Loader2 className="h-5 w-5 animate-spin text-indigo-500" />
             Lendo o encarte e recortando os produtos...
           </div>
@@ -2272,7 +2272,7 @@ export default function App() {
           <button
             type="button"
             onClick={handleUndoRemove}
-            className="rounded-lg bg-emerald-500 px-3 py-1 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+            className="rounded-lg bg-brand-500 px-3 py-1 text-xs font-bold text-slate-950 hover:bg-brand-400"
           >
             Desfazer
           </button>
@@ -2280,7 +2280,7 @@ export default function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-xl ring-1 ring-white/10 dark:bg-emerald-600">
+        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-xl ring-1 ring-white/10 dark:bg-brand-700">
           {toast}
         </div>
       )}

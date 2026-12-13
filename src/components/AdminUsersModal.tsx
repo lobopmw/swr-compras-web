@@ -32,10 +32,10 @@ type Accent = 'emerald' | 'teal'
 
 const ACCENT: Record<Accent, { btn: string; text: string; soft: string; focus: string }> = {
   emerald: {
-    btn: 'bg-emerald-600 hover:bg-emerald-700',
-    text: 'text-emerald-500',
-    soft: 'bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25',
-    focus: 'focus:border-emerald-500',
+    btn: 'bg-brand-700 hover:bg-brand-800',
+    text: 'text-brand-600',
+    soft: 'bg-brand-500/15 text-brand-600 hover:bg-brand-500/25',
+    focus: 'focus:border-brand-500',
   },
   teal: {
     btn: 'bg-teal-600 hover:bg-teal-700',
@@ -276,7 +276,7 @@ export function AdminUsersModal({
       onClick={onClose}
     >
       <div
-        className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl dark:border dark:border-slate-800 dark:bg-[#0d1424] sm:rounded-2xl"
+        className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl dark:border dark:border-slate-800 dark:bg-card sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -435,8 +435,8 @@ export function AdminUsersModal({
         )}
 
         {created && (
-          <div className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-            <p className="flex items-center gap-2 text-sm font-bold text-emerald-600 dark:text-emerald-400">
+          <div className="mb-4 rounded-xl border border-brand-500/30 bg-brand-500/10 p-4">
+            <p className="flex items-center gap-2 text-sm font-bold text-brand-700 dark:text-brand-400">
               <CheckCircle2 className="h-4 w-4" />
               Conta criada: {created.profile.fullName}
             </p>

@@ -2,6 +2,34 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Paleta do SWR Compras: os mesmos verdes do app Android (mercado-scanner)
+ * e as superfícies escuras do SWR Finanças. Mude as cores só aqui.
+ */
+@theme {
+  /* Verde da marca (app: #16A34A principal, #15803D pressionado, #14532D topo) */
+  --color-brand-50: #f0fdf4;
+  --color-brand-100: #dcfce7;
+  --color-brand-200: #bbf7d0;
+  --color-brand-300: #86efac;
+  --color-brand-400: #4ade80;
+  --color-brand-500: #22c55e;
+  --color-brand-600: #16a34a;
+  --color-brand-700: #15803d;
+  --color-brand-800: #14532d;
+  --color-brand-900: #0f3d22;
+  --color-brand-950: #052e16;
+
+  /* Fundo claro do app */
+  --color-paper: #f4f7f5;
+
+  /* Superfícies do modo escuro (mesmas do SWR Finanças) */
+  --color-night: #070c18; /* fundo da página */
+  --color-panel: #0a101f; /* barra lateral, topo e barra inferior */
+  --color-card: #0d1424; /* cartões */
+  --color-well: #090f1d; /* campos e áreas rebaixadas */
+}
+
 @layer base {
   body {
     font-family:

@@ -66,22 +66,22 @@ export interface CategoryMeta {
 }
 
 export const PRODUCT_CATEGORIES: CategoryMeta[] = [
-  { name: 'Hortifrúti', color: '#16a34a' },
+  { name: 'Hortifrúti', color: '#15803d' },
   { name: 'Açougue e Frios', color: '#dc2626' },
-  { name: 'Laticínios', color: '#0284c7' },
-  { name: 'Mercearia', color: '#d97706' },
-  { name: 'Padaria', color: '#ea580c' },
+  { name: 'Laticínios', color: '#0369a1' },
+  { name: 'Mercearia', color: '#b45309' },
+  { name: 'Padaria', color: '#c2410c' },
   { name: 'Bebidas', color: '#7c3aed' },
   { name: 'Limpeza', color: '#0f766e' },
-  { name: 'Higiene', color: '#db2777' },
-  { name: 'Outros', color: '#64748b' },
+  { name: 'Higiene', color: '#be185d' },
+  { name: 'Outros', color: '#475569' },
 ]
 
 export const PRODUCT_UNITS: ProductUnit[] = ['un', 'kg', 'L', 'pct', 'cx']
 
 export function getCategoryColor(category?: string | null): string {
   const found = PRODUCT_CATEGORIES.find((c) => c.name === category)
-  return found?.color ?? '#64748b'
+  return found?.color ?? '#475569'
 }
 
 export function inferCategoryFromName(name: string): ProductCategory {
