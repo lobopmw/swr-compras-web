@@ -1557,17 +1557,15 @@ export default function App() {
                           >
                             <Store className="h-3.5 w-3.5" />
                             <span>{s.list_name}</span>
-                            {env !== 'supermercado' && (
-                              <span
-                                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                                  isSelected
-                                    ? 'bg-white/20 text-white'
-                                    : `${envMeta.bgClass} ${envMeta.textClass}`
-                                }`}
-                              >
-                                {envMeta.shortLabel}
-                              </span>
-                            )}
+                            <span
+                              className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                                isSelected
+                                  ? 'bg-white/20 text-white'
+                                  : `${envMeta.bgClass} ${envMeta.textClass}`
+                              }`}
+                            >
+                              {envMeta.shortLabel}
+                            </span>
                           </button>
                         )
                       })
