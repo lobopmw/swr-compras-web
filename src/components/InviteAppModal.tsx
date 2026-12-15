@@ -1,4 +1,4 @@
-import { Check, Copy, MessageCircle, Send, Share2, Smartphone, X } from 'lucide-react'
+import { Check, Copy, Mail, MessageCircle, Send, Share2, Smartphone, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { APP_PAGE_URL, defaultInviteMessage, normalizeBrPhone, whatsappUrl } from '../utils/appInvite'
 import { QrCode } from './QrCode'
@@ -7,6 +7,10 @@ interface InviteAppModalProps {
   isOpen: boolean
   /** Nome de quem vai receber (para personalizar a mensagem). */
   recipientName?: string
+  /** E-mail de quem vai receber (para o botão Enviar por E-mail). */
+  recipientEmail?: string
+  /** Assunto do e-mail (opcional). */
+  emailSubject?: string
   /** Texto de contexto, ex.: "Fulano foi aprovado." */
   headline?: string
   /** Título do diálogo (padrão: "Convidar / enviar app"). */
@@ -19,6 +23,8 @@ interface InviteAppModalProps {
 export function InviteAppModal({
   isOpen,
   recipientName,
+  recipientEmail,
+  emailSubject,
   headline,
   title,
   initialMessage,
@@ -131,6 +137,15 @@ export function InviteAppModal({
           >
             <MessageCircle className="h-4 w-4" />
             Enviar pelo WhatsApp
+          </a>
+          <a
+            href={`mailto:${encodeURIComponent(recipientEmail || '')}?subject=${encodeURIComponent(
+              emailSubject || title || 'SWR Compras',
+            )}&body=${encodeURIComponent(message)}`}
+            className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 px-3 py-2.5 text-sm font-bold text-white hover:bg-sky-700"
+          >
+            <Mail className="h-4 w-4" />
+            Enviar por E-mail{recipientEmail ? ` (${recipientEmail})` : ''}
           </a>
           {canShare ? (
             <button

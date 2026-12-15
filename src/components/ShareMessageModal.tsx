@@ -5,6 +5,8 @@ export interface ShareMessageModalProps {
   title?: string
   headline?: string
   recipientName?: string
+  recipientEmail?: string
+  emailSubject?: string
   initialMessage?: string
   onClose: () => void
 }
