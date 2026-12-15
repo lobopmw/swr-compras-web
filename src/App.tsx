@@ -70,7 +70,7 @@ import {
 import {
   findNearbyMarkets,
   getBrowserLocation,
-  OFFER_PORTALS,
+  getOfferPortalsForEnvironment,
   type NearbyMarket,
 } from './services/storesService'
 import {
@@ -97,11 +97,14 @@ import {
   formatShortDate,
   generateUuid,
   getCategoryColor,
+  getEnvironmentMeta,
   inferCategoryFromName,
+  normalizeEnvironment,
   type BackupItem,
   type BackupOffer,
   type BackupSession,
   type LocalBackupSnapshot,
+  type ShoppingEnvironment,
 } from './types/compras'
 import { cropProductsFromFlyer } from './utils/imageCrop'
 import { runSync, snapshotFingerprint, type SyncIO } from './services/syncMerge'
@@ -152,6 +155,7 @@ export default function App() {
   const [isItemModalOpen, setIsItemModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<BackupItem | null>(null)
   const [isNewListOpen, setIsNewListOpen] = useState(false)
+  const [editingListSession, setEditingListSession] = useState<BackupSession | null>(null)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false)
   const [isInviteOpen, setIsInviteOpen] = useState(false)
@@ -548,7 +552,12 @@ export default function App() {
     setMarketsError('')
     try {
       const { lat, lon } = await getBrowserLocation()
-      const found = await findNearbyMarkets(lat, lon)
+      const found = await findNearbyMarkets(
+        lat,
+        lon,
+        6000,
+        normalizeEnvironment(currentSession?.environment),
+      )
       setNearbyMarkets(found)
       if (found.length === 0) {
         setMarketsError('Nenhum supermercado encontrado num raio de 6 km.')
@@ -740,12 +749,17 @@ export default function App() {
     setIsMobileMenuOpen(false)
   }
 
-  function handleCreateList(listName: string, storeName: string) {
+  function handleCreateList(
+    listName: string,
+    storeName: string,
+    environment: ShoppingEnvironment = 'supermercado',
+  ) {
     const nextId = snapshot.sessions.reduce((max, s) => Math.max(max, s.id), 0) + 1
     const newSession: BackupSession = {
       id: nextId,
       list_name: listName,
       store_name: storeName,
+      environment,
       status: 'active',
       is_active: 1,
       created_at: new Date().toISOString(),
@@ -762,6 +776,29 @@ export default function App() {
     setSelectedSessionId(nextId)
     setActiveTab('lists')
     showToast(`Lista "${listName}" criada!`)
+  }
+
+  function handleEditList(
+    sessionId: number,
+    listName: string,
+    storeName: string,
+    environment: ShoppingEnvironment,
+  ) {
+    setSnapshot((prev) => ({
+      ...prev,
+      sessions: prev.sessions.map((s) =>
+        s.id === sessionId
+          ? {
+              ...s,
+              list_name: listName,
+              store_name: storeName,
+              environment,
+              updated_at: new Date().toISOString(),
+            }
+          : s,
+      ),
+    }))
+    showToast(`Lista "${listName}" atualizada!`)
   }
 
   function handleSaveItem(
@@ -1500,24 +1537,54 @@ export default function App() {
                         Nenhuma lista ativa. Crie uma nova lista para começar.
                       </span>
                     ) : (
-                      activeSessions.map((s) => (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedSessionId(s.id)
-                            setSelectedCategory(null)
-                          }}
-                          className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-                            currentSession?.id === s.id
-                              ? 'bg-gradient-to-r from-brand-700 to-brand-800 text-white shadow-xs'
-                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800/90 dark:text-slate-300 dark:hover:bg-slate-700'
-                          }`}
-                        >
-                          <Store className="h-3.5 w-3.5" />
-                          {s.list_name}
-                        </button>
-                      ))
+                      activeSessions.map((s) => {
+                        const env = normalizeEnvironment(s.environment)
+                        const envMeta = getEnvironmentMeta(env)
+                        const isSelected = currentSession?.id === s.id
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedSessionId(s.id)
+                              setSelectedCategory(null)
+                            }}
+                            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                              isSelected
+                                ? 'bg-gradient-to-r from-brand-700 to-brand-800 text-white shadow-xs'
+                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800/90 dark:text-slate-300 dark:hover:bg-slate-700'
+                            }`}
+                          >
+                            <Store className="h-3.5 w-3.5" />
+                            <span>{s.list_name}</span>
+                            {env !== 'supermercado' && (
+                              <span
+                                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                                  isSelected
+                                    ? 'bg-white/20 text-white'
+                                    : `${envMeta.bgClass} ${envMeta.textClass}`
+                                }`}
+                              >
+                                {envMeta.shortLabel}
+                              </span>
+                            )}
+                          </button>
+                        )
+                      })
+                    )}
+                    {currentSession && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingListSession(currentSession)
+                          setIsNewListOpen(true)
+                        }}
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-night dark:text-slate-300 dark:hover:bg-slate-800"
+                        title="Editar nome, loja ou ambiente da lista"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Editar
+                      </button>
                     )}
                   </div>
 
@@ -1881,7 +1948,7 @@ export default function App() {
                   Portais oficiais de ofertas e tabloides
                 </h2>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-                  {OFFER_PORTALS.map((portal) => (
+                  {getOfferPortalsForEnvironment(currentSession?.environment).map((portal) => (
                     <a
                       key={portal.id}
                       href={portal.url}
@@ -2213,6 +2280,7 @@ export default function App() {
       <ItemModal
         isOpen={isItemModalOpen}
         editingItem={editingItem}
+        environment={currentSession?.environment}
         onClose={() => {
           setIsItemModalOpen(false)
           setEditingItem(null)
@@ -2246,8 +2314,13 @@ export default function App() {
 
       <NewListModal
         isOpen={isNewListOpen}
-        onClose={() => setIsNewListOpen(false)}
+        editingSession={editingListSession}
+        onClose={() => {
+          setIsNewListOpen(false)
+          setEditingListSession(null)
+        }}
         onCreate={handleCreateList}
+        onEdit={handleEditList}
       />
 
       <SettingsModal

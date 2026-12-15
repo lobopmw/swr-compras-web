@@ -1,6 +1,14 @@
 import { ArrowDownRight, ArrowUpRight, BarChart3, CalendarDays, ChevronDown, Minus, PiggyBank, ShoppingBag, Store, Tag, TrendingUp } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import { formatCurrency, getCategoryColor, type BackupItem, type BackupSession } from '../types/compras'
+import {
+  formatCurrency,
+  getCategoryColor,
+  normalizeEnvironment,
+  SHOPPING_ENVIRONMENTS,
+  type BackupItem,
+  type BackupSession,
+  type ShoppingEnvironment,
+} from '../types/compras'
 import { CategoryDonutChart, type DonutCategoryEntry } from './CategoryDonutChart'
 
 type Period = 'month' | '3m' | '6m' | 'all'
@@ -54,6 +62,7 @@ const pct = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(0)}%`
 
 export function ChartsPage({ sessions, items, currentListName, currentListTotal }: ChartsPageProps) {
   const [period, setPeriod] = useState<Period>('3m')
+  const [selectedEnv, setSelectedEnv] = useState<ShoppingEnvironment | 'ALL'>('ALL')
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
   /** Mês tocado/clicado no gráfico de barras (mostra o balão). */
   const [activeMonth, setActiveMonth] = useState<string | null>(null)
@@ -61,8 +70,25 @@ export function ChartsPage({ sessions, items, currentListName, currentListTotal 
 
   const nowKey = monthKey(new Date().toISOString())
 
+  const availableEnvs = useMemo(() => {
+    const counts = new Map<ShoppingEnvironment, number>()
+    for (const s of sessions) {
+      if (s.status !== 'completed') continue
+      const env = normalizeEnvironment(s.environment)
+      counts.set(env, (counts.get(env) ?? 0) + 1)
+    }
+    return SHOPPING_ENVIRONMENTS.filter((e) => (counts.get(e.id) ?? 0) > 0).map((e) => ({
+      ...e,
+      count: counts.get(e.id) ?? 0,
+    }))
+  }, [sessions])
+
   const data = useMemo(() => {
-    const completed = sessions.filter((s) => s.status === 'completed')
+    const completed = sessions.filter(
+      (s) =>
+        s.status === 'completed' &&
+        (selectedEnv === 'ALL' || normalizeEnvironment(s.environment) === selectedEnv),
+    )
     const firstKey =
       period === 'month' ? nowKey : period === '3m' ? shiftMonth(nowKey, -2) : period === '6m' ? shiftMonth(nowKey, -5) : ''
     const inPeriod = completed.filter((s) => !firstKey || monthKey(sessionDate(s)) >= firstKey)
@@ -208,7 +234,7 @@ export function ChartsPage({ sessions, items, currentListName, currentListTotal 
       savings,
       savingsItems,
     }
-  }, [sessions, items, period, nowKey])
+  }, [sessions, items, period, nowKey, selectedEnv])
 
   const topCategories = data.categoryEntries.slice(0, 5)
   const products = (selectedCategory ? data.topProducts.filter((p) => p.category === selectedCategory) : data.topProducts).slice(0, 8)
@@ -226,6 +252,46 @@ export function ChartsPage({ sessions, items, currentListName, currentListTotal 
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      {/* Filtro rápido por ambiente quando há compras em mais de um ramo */}
+      {availableEnvs.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedEnv('ALL')
+              setSelectedCategory(null)
+            }}
+            className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+              selectedEnv === 'ALL'
+                ? 'border-slate-900 bg-slate-900 text-white dark:border-brand-600 dark:bg-brand-600'
+                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-card dark:text-slate-300'
+            }`}
+          >
+            Todos
+          </button>
+          {availableEnvs.map((env) => {
+            const active = selectedEnv === env.id
+            return (
+              <button
+                key={env.id}
+                type="button"
+                onClick={() => {
+                  setSelectedEnv((prev) => (prev === env.id ? 'ALL' : env.id))
+                  setSelectedCategory(null)
+                }}
+                className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                  active
+                    ? 'border-brand-700 bg-brand-700 text-white'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-card dark:text-slate-300'
+                }`}
+              >
+                {env.shortLabel} ({env.count})
+              </button>
+            )
+          })}
+        </div>
+      )}
+
       {/* Título com a variação do mês e o período num único menu */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">

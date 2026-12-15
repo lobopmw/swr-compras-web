@@ -6,15 +6,17 @@ import {
   type OnlineCatalogProduct,
 } from '../services/openFoodFactsService'
 import {
+  getCategoriesForEnvironment,
   inferCategoryFromName,
-  PRODUCT_CATEGORIES,
   PRODUCT_UNITS,
   type BackupItem,
+  type ShoppingEnvironment,
 } from '../types/compras'
 
 interface ItemModalProps {
   isOpen: boolean
   editingItem: BackupItem | null
+  environment?: ShoppingEnvironment | string | null
   onClose: () => void
   onSave: (
     data: {
@@ -37,10 +39,12 @@ interface ItemModalProps {
 export function ItemModal({
   isOpen,
   editingItem,
+  environment = 'supermercado',
   onClose,
   onSave,
   onOpenAsFlyer,
 }: ItemModalProps) {
+  const availableCategories = getCategoriesForEnvironment(environment)
   const [productName, setProductName] = useState('')
   const [brand, setBrand] = useState('')
   const [category, setCategory] = useState('Mercearia')
@@ -94,7 +98,7 @@ export function ItemModal({
   function handleNameChange(val: string) {
     setProductName(val)
     if (!categoryTouched && val.trim().length >= 3) {
-      setCategory(inferCategoryFromName(val))
+      setCategory(inferCategoryFromName(val, environment))
     }
   }
 
@@ -135,7 +139,7 @@ export function ItemModal({
       }
       if (res.productName) {
         setProductName(res.productName)
-        setCategory(inferCategoryFromName(res.productName))
+        setCategory(inferCategoryFromName(res.productName, environment))
         setCategoryTouched(true)
       }
       if (res.brand) setBrand(res.brand)
@@ -360,7 +364,7 @@ export function ItemModal({
                 }}
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-night dark:text-white"
               >
-                {PRODUCT_CATEGORIES.map((c) => (
+                {availableCategories.map((c) => (
                   <option key={c.name} value={c.name}>
                     {c.name}
                   </option>

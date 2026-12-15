@@ -1,3 +1,9 @@
+import {
+  getEnvironmentMeta,
+  normalizeEnvironment,
+  type ShoppingEnvironment,
+} from '../types/compras'
+
 export interface OfferPortal {
   id: string
   name: string
@@ -100,16 +106,165 @@ export function getBrowserLocation(): Promise<{ lat: number; lon: number }> {
   })
 }
 
+export const ENVIRONMENT_OFFER_PORTALS: Record<string, OfferPortal[]> = {
+  papelaria: [
+    {
+      id: 'pap-kalunga',
+      name: 'Kalunga Papelaria',
+      shortName: 'Kalunga',
+      subtitle: 'Ofertas online de papelaria, escolar e escritório',
+      url: 'https://www.kalunga.com.br/ofertas',
+      accentColor: '#7c3aed',
+      badgeText: 'Papelaria Online',
+      regionTag: 'Nacional',
+    },
+    {
+      id: 'pap-amazon',
+      name: 'Amazon Papelaria',
+      shortName: 'Amazon Papelaria',
+      subtitle: 'Material escolar, cadernos, canetas e escritório',
+      url: 'https://www.amazon.com.br/s?k=papelaria+material+escolar',
+      accentColor: '#ea580c',
+      badgeText: 'Ofertas',
+      regionTag: 'Nacional',
+    },
+    {
+      id: 'pap-ml',
+      name: 'Mercado Livre Papelaria',
+      shortName: 'ML Papelaria',
+      subtitle: 'Promoções em papelaria e suprimentos',
+      url: 'https://lista.mercadolivre.com.br/papelaria-ofertas',
+      accentColor: '#ca8a04',
+      badgeText: 'Promoções',
+      regionTag: 'Nacional',
+    },
+  ],
+  agropecuaria: [
+    {
+      id: 'agro-agroline',
+      name: 'Agroline',
+      shortName: 'Agroline',
+      subtitle: 'Ofertas agropecuárias, veterinária, cercas e nutrição',
+      url: 'https://www.agroline.com.br/ofertas',
+      accentColor: '#15803d',
+      badgeText: 'Agro Online',
+      regionTag: 'Nacional',
+    },
+    {
+      id: 'agro-cobasi',
+      name: 'Cobasi',
+      shortName: 'Cobasi',
+      subtitle: 'Rações, jardinagem, sementes e cuidados animais',
+      url: 'https://www.cobasi.com.br/ofertas',
+      accentColor: '#0f766e',
+      badgeText: 'Ofertas',
+      regionTag: 'Nacional',
+    },
+    {
+      id: 'agro-petz',
+      name: 'Petz',
+      shortName: 'Petz',
+      subtitle: 'Promoções em rações, antipulgas e acessórios',
+      url: 'https://www.petz.com.br/ofertas',
+      accentColor: '#2563eb',
+      badgeText: 'Promoções',
+      regionTag: 'Nacional',
+    },
+  ],
+  farmacia: [
+    {
+      id: 'far-drogasil',
+      name: 'Drogasil',
+      shortName: 'Drogasil',
+      subtitle: 'Ofertas em medicamentos, dermocosméticos e vitaminas',
+      url: 'https://www.drogasil.com.br/ofertas',
+      accentColor: '#dc2626',
+      badgeText: 'Farmácia',
+      regionTag: 'Nacional',
+    },
+    {
+      id: 'far-paguemenos',
+      name: 'Pague Menos',
+      shortName: 'Pague Menos',
+      subtitle: 'Promoções de farmácia, higiene e suplementos',
+      url: 'https://www.paguemenos.com.br/ofertas',
+      accentColor: '#1d4ed8',
+      badgeText: 'Ofertas',
+      regionTag: 'Nacional',
+    },
+    {
+      id: 'far-drogariasp',
+      name: 'Drogaria São Paulo',
+      shortName: 'Drogaria SP',
+      subtitle: 'Descontos em saúde, higiene e infantil',
+      url: 'https://www.drogariasaopaulo.com.br/ofertas',
+      accentColor: '#b91c1c',
+      badgeText: 'Promoções',
+      regionTag: 'Nacional',
+    },
+  ],
+  construcao: [
+    {
+      id: 'con-leroy',
+      name: 'Leroy Merlin',
+      shortName: 'Leroy Merlin',
+      subtitle: 'Ofertas de construção, elétrica, hidráulica e pintura',
+      url: 'https://www.leroymerlin.com.br/ofertas',
+      accentColor: '#15803d',
+      badgeText: 'Construção',
+      regionTag: 'Nacional',
+    },
+    {
+      id: 'con-telhanorte',
+      name: 'Telhanorte',
+      shortName: 'Telhanorte',
+      subtitle: 'Promoções em pisos, ferramentas e acabamentos',
+      url: 'https://www.telhanorte.com.br/ofertas',
+      accentColor: '#ea580c',
+      badgeText: 'Ofertas',
+      regionTag: 'Nacional',
+    },
+    {
+      id: 'con-obramax',
+      name: 'Obramax',
+      shortName: 'Obramax',
+      subtitle: 'Atacarejo da construção com preços de obra',
+      url: 'https://www.obramax.com.br/ofertas',
+      accentColor: '#0369a1',
+      badgeText: 'Atacarejo',
+      regionTag: 'Nacional',
+    },
+  ],
+}
+
+export function getOfferPortalsForEnvironment(
+  environment?: ShoppingEnvironment | string | null,
+): OfferPortal[] {
+  const env = normalizeEnvironment(environment)
+  if (ENVIRONMENT_OFFER_PORTALS[env]) {
+    return ENVIRONMENT_OFFER_PORTALS[env]
+  }
+  return OFFER_PORTALS
+}
+
 export async function findNearbyMarkets(
   lat: number,
   lon: number,
   radiusMeters = 6000,
+  environment: ShoppingEnvironment = 'supermercado',
 ): Promise<NearbyMarket[]> {
+  const env = normalizeEnvironment(environment)
+  const envMeta = getEnvironmentMeta(env)
+  const amenityPart = envMeta.osmAmenityRegex
+    ? `node["amenity"~"${envMeta.osmAmenityRegex}"](around:${radiusMeters},${lat},${lon});
+       way["amenity"~"${envMeta.osmAmenityRegex}"](around:${radiusMeters},${lat},${lon});`
+    : ''
   const query = `
     [out:json][timeout:12];
     (
-      node["shop"~"supermarket|wholesale|convenience"](around:${radiusMeters},${lat},${lon});
-      way["shop"~"supermarket|wholesale"](around:${radiusMeters},${lat},${lon});
+      node["shop"~"${envMeta.osmShopRegex}"](around:${radiusMeters},${lat},${lon});
+      way["shop"~"${envMeta.osmShopRegex}"](around:${radiusMeters},${lat},${lon});
+      ${amenityPart}
     );
     out center 40;
   `
@@ -154,11 +309,13 @@ export async function findNearbyMarkets(
 
     const shopType = el.tags?.shop
     const category =
-      shopType === 'wholesale'
-        ? 'Atacarejo'
-        : shopType === 'convenience'
-          ? 'Mercadinho'
-          : 'Supermercado'
+      env !== 'supermercado'
+        ? envMeta.label
+        : shopType === 'wholesale'
+          ? 'Atacarejo'
+          : shopType === 'convenience'
+            ? 'Mercadinho'
+            : 'Supermercado'
 
     markets.push({
       id: `osm-${el.id}`,

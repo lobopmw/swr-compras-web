@@ -19,6 +19,7 @@ export interface SyncSession {
   updated_at?: string | null
   list_name: string
   store_name: string
+  environment?: string | null
   status: string
   is_active: number
   created_at: string
