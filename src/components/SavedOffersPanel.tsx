@@ -33,9 +33,10 @@ interface SavedOffersPanelProps {
   onChangeList: (id: number) => void
   onAdd: (offer: BackupOffer) => void
   onDelete: (offer: BackupOffer) => void
+  onClearAll: () => boolean
 }
 
-export function SavedOffersPanel({ offers, lists, currentListId, onChangeList, onAdd, onDelete }: SavedOffersPanelProps) {
+export function SavedOffersPanel({ offers, lists, currentListId, onChangeList, onAdd, onDelete, onClearAll }: SavedOffersPanelProps) {
   const [query, setQuery] = useState('')
   const [store, setStore] = useState('')
   const [category, setCategory] = useState('')
@@ -79,7 +80,26 @@ export function SavedOffersPanel({ offers, lists, currentListId, onChangeList, o
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800/80 dark:bg-card sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-bold text-slate-900 dark:text-white">Ofertas salvas ({offers.length})</h2>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">Ofertas salvas ({offers.length})</h2>
+          {offers.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (onClearAll()) {
+                  setQuery('')
+                  setStore('')
+                  setCategory('')
+                }
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-500/20 dark:text-rose-400"
+              title="Remover todas as ofertas salvas"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Limpar tudo
+            </button>
+          )}
+        </div>
         <label className="flex w-full items-center gap-2 sm:w-auto">
           <ListPlus className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-400" />
           <span className="shrink-0 text-xs font-semibold text-slate-600 dark:text-slate-300">Adicionar em</span>

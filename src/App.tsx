@@ -1000,6 +1000,18 @@ export default function App() {
     showToast('Oferta removida.')
   }
 
+  function handleClearAllOffers(): boolean {
+    const total = snapshot.savedOffers.length
+    if (total === 0) return false
+    if (!window.confirm(`Remover todas as ${total} ofertas salvas? Essa ação não pode ser desfeita.`)) return false
+    setSnapshot((prev) => ({
+      ...prev,
+      savedOffers: [],
+    }))
+    showToast(`${total} oferta${total === 1 ? '' : 's'} removida${total === 1 ? '' : 's'}.`)
+    return true
+  }
+
   if (authChecking) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-night text-slate-300">
@@ -1999,6 +2011,7 @@ export default function App() {
                   })
                 }
                 onDelete={handleDeleteOffer}
+                onClearAll={handleClearAllOffers}
               />
             </div>
           )}
