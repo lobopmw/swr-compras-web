@@ -36,6 +36,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AdminUsersModal } from './components/AdminUsersModal'
+import { useConfirm } from './components/ConfirmDialog'
 import { usePendingUsers } from './hooks/usePendingUsers'
 import { APP_PAGE_URL, WEB_APP_URL } from './utils/appInvite'
 import { InviteAppModal } from './components/InviteAppModal'
@@ -118,6 +119,7 @@ const PWA_ACCENT: PwaAccent = {
 type ActiveTab = 'lists' | 'markets' | 'history' | 'prices' | 'charts'
 
 export default function App() {
+  const confirm = useConfirm()
   const [authSession, setAuthSession] = useState<AuthSession | null>(getStoredAuthSession)
   const [authChecking, setAuthChecking] = useState<boolean>(() => {
     const stored = getStoredAuthSession()
@@ -871,8 +873,14 @@ export default function App() {
     setEditingItem(null)
   }
 
-  function handleDeleteItem(item: BackupItem) {
-    if (!window.confirm(`Remover "${item.product_name}" da lista?`)) return
+  async function handleDeleteItem(item: BackupItem) {
+    const ok = await confirm({
+      title: 'Remover produto',
+      message: `Remover "${item.product_name}" da lista?`,
+      confirmLabel: 'Remover',
+      tone: 'danger',
+    })
+    if (!ok) return
     setSnapshot((prev) => ({
       ...prev,
       items: prev.items.filter((it) => it !== item),
@@ -926,15 +934,16 @@ export default function App() {
     showToast(`${restored.length} item(ns) restaurado(s).`)
   }
 
-  function handleRemoveCheckedItems() {
+  async function handleRemoveCheckedItems() {
     const marked = currentSessionItems.filter((it) => it.checked)
     if (marked.length === 0) return
-    if (
-      !window.confirm(
-        `Apagar ${marked.length} item(ns) marcado(s)?\n\nEles saem desta lista, da nuvem e do app no celular. Você ainda pode desfazer por 8 segundos.`,
-      )
-    )
-      return
+    const ok = await confirm({
+      title: 'Apagar itens marcados',
+      message: `Apagar ${marked.length} item(ns) marcado(s)?\n\nEles saem desta lista, da nuvem e do app no celular. Você ainda pode desfazer por 8 segundos.`,
+      confirmLabel: `Apagar (${marked.length})`,
+      tone: 'danger',
+    })
+    if (!ok) return
     removeItemsWithUndo(marked, `${marked.length} item(ns) apagado(s).`)
   }
 
@@ -1000,10 +1009,16 @@ export default function App() {
     showToast('Oferta removida.')
   }
 
-  function handleClearAllOffers(): boolean {
+  async function handleClearAllOffers(): Promise<boolean> {
     const total = snapshot.savedOffers.length
     if (total === 0) return false
-    if (!window.confirm(`Remover todas as ${total} ofertas salvas? Essa ação não pode ser desfeita.`)) return false
+    const ok = await confirm({
+      title: 'Limpar ofertas salvas',
+      message: `Remover todas as ${total} ofertas salvas? Essa ação não pode ser desfeita.`,
+      confirmLabel: 'Limpar tudo',
+      tone: 'danger',
+    })
+    if (!ok) return false
     setSnapshot((prev) => ({
       ...prev,
       savedOffers: [],

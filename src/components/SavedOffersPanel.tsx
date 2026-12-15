@@ -33,7 +33,7 @@ interface SavedOffersPanelProps {
   onChangeList: (id: number) => void
   onAdd: (offer: BackupOffer) => void
   onDelete: (offer: BackupOffer) => void
-  onClearAll: () => boolean
+  onClearAll: () => Promise<boolean>
 }
 
 export function SavedOffersPanel({ offers, lists, currentListId, onChangeList, onAdd, onDelete, onClearAll }: SavedOffersPanelProps) {
@@ -85,8 +85,8 @@ export function SavedOffersPanel({ offers, lists, currentListId, onChangeList, o
           {offers.length > 0 && (
             <button
               type="button"
-              onClick={() => {
-                if (onClearAll()) {
+              onClick={async () => {
+                if (await onClearAll()) {
                   setQuery('')
                   setStore('')
                   setCategory('')

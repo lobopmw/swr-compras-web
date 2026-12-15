@@ -27,6 +27,7 @@ import {
   type UserProfile,
 } from '../services/supabaseService'
 import { ShareMessageModal } from './ShareMessageModal'
+import { useConfirm } from './ConfirmDialog'
 
 type Accent = 'emerald' | 'teal'
 
@@ -108,6 +109,7 @@ export function AdminUsersModal({
   onChanged,
 }: AdminUsersModalProps) {
   const a = ACCENT[accent]
+  const confirm = useConfirm()
   const [users, setUsers] = useState<UserProfile[]>([])
   const [loading, setLoading] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -185,44 +187,58 @@ export function AdminUsersModal({
     })
   }
 
-  function handleReject(user: UserProfile) {
-    if (
-      !window.confirm(
-        `Recusar a solicitação de "${user.fullName || user.email}" (${user.email})?\n\nO cadastro será excluído e não pode ser desfeito. A pessoa pode se cadastrar de novo depois.`,
-      )
-    )
-      return
+  async function handleReject(user: UserProfile) {
+    const ok = await confirm({
+      title: 'Recusar solicitação',
+      message: `Recusar a solicitação de "${user.fullName || user.email}" (${user.email})?\n\nO cadastro será excluído e não pode ser desfeito. A pessoa pode se cadastrar de novo depois.`,
+      confirmLabel: 'Recusar e excluir',
+      tone: 'danger',
+    })
+    if (!ok) return
     void run(user, async () => {
       await adminDeleteUser(session, user.id)
       setUsers((prev) => prev.filter((u) => u.id !== user.id))
     })
   }
 
-  function handleBlock(user: UserProfile) {
-    if (!window.confirm(`Bloquear o acesso de "${user.fullName || user.email}"?`)) return
+  async function handleBlock(user: UserProfile) {
+    const ok = await confirm({
+      title: 'Bloquear acesso',
+      message: `Bloquear o acesso de "${user.fullName || user.email}"?`,
+      confirmLabel: 'Bloquear',
+      tone: 'warning',
+    })
+    if (!ok) return
     void run(user, async () => {
       await adminUpdateUserAccess(session, user.id, { isActive: false })
       patchUser(user.id, { isActive: false })
     })
   }
 
-  function handleToggleRole(user: UserProfile) {
+  async function handleToggleRole(user: UserProfile) {
     const nextRole = user.role === 'admin' ? 'user' : 'admin'
     const label = nextRole === 'admin' ? 'tornar ADMINISTRADOR' : 'tirar o acesso de administrador de'
-    if (!window.confirm(`Deseja ${label} "${user.fullName || user.email}"?`)) return
+    const ok = await confirm({
+      title: nextRole === 'admin' ? 'Promover a administrador' : 'Remover permissão de admin',
+      message: `Deseja ${label} "${user.fullName || user.email}"?`,
+      confirmLabel: nextRole === 'admin' ? 'Tornar admin' : 'Remover admin',
+      tone: 'warning',
+    })
+    if (!ok) return
     void run(user, async () => {
       await adminUpdateUserAccess(session, user.id, { role: nextRole })
       patchUser(user.id, { role: nextRole })
     })
   }
 
-  function handleDelete(user: UserProfile) {
-    if (
-      !window.confirm(
-        `Excluir permanentemente "${user.fullName || user.email}" (${user.email})? Esta ação não pode ser desfeita.`,
-      )
-    )
-      return
+  async function handleDelete(user: UserProfile) {
+    const ok = await confirm({
+      title: 'Excluir usuário',
+      message: `Excluir permanentemente "${user.fullName || user.email}" (${user.email})? Esta ação não pode ser desfeita.`,
+      confirmLabel: 'Excluir permanentemente',
+      tone: 'danger',
+    })
+    if (!ok) return
     void run(user, async () => {
       await adminDeleteUser(session, user.id)
       setUsers((prev) => prev.filter((u) => u.id !== user.id))
