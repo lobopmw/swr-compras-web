@@ -1,4 +1,4 @@
-import { Clock, Loader2, Lock, LogIn, LogOut, Mail, RefreshCw, User, UserPlus } from 'lucide-react'
+import { Clock, Eye, EyeOff, Loader2, Lock, LogIn, LogOut, Mail, RefreshCw, User, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import {
   fetchMyProfile,
@@ -24,6 +24,7 @@ export function AuthGateScreen({
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState(session?.email ?? '')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
@@ -213,13 +214,21 @@ export function AuthGateScreen({
                 <div className="relative">
                   <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-500" />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-xl border border-slate-700 bg-night py-2.5 pl-10 pr-3.5 text-sm text-white outline-none focus:border-brand-500"
+                    className="w-full rounded-xl border border-slate-700 bg-night py-2.5 pl-10 pr-10 text-sm text-white outline-none focus:border-brand-500"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                    className="absolute right-2.5 top-2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
               </div>
 
