@@ -1,4 +1,4 @@
-export type ActiveTab = 'lists' | 'markets' | 'history' | 'prices' | 'charts'
+export type ActiveTab = 'lists' | 'markets' | 'history' | 'prices' | 'charts' | 'apps' | 'settings'
 
 export interface ViewTheme {
   title: string
@@ -151,5 +151,53 @@ export const VIEW_THEMES: Record<ActiveTab, ViewTheme> = {
     navIconActiveClass:
       'bg-gradient-to-br from-teal-400 to-cyan-600 text-white shadow-sm shadow-teal-500/45',
     navIconIdleClass: 'bg-teal-500/12 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400',
+  },
+  apps: {
+    title: 'Apps & Atualização',
+    subtitle: 'Atualize o sistema, instale no PC/celular ou baixe os APKs oficiais do ecossistema SWR',
+    pageBgDark:
+      'radial-gradient(ellipse 85% 65% at 52% 18%, rgba(6,182,212,0.44) 0%, rgba(14,116,144,0.22) 45%, rgba(4,16,22,0.96) 85%), linear-gradient(160deg, #04131a 0%, #072633 50%, #030c12 100%)',
+    pageBgLight:
+      'radial-gradient(ellipse 85% 65% at 50% 0%, rgba(6,182,212,0.20) 0%, rgba(207,250,254,0.50) 50%, #ecfeff 100%)',
+    sidebarBgDark: '#050e14',
+    glassBgDark: 'rgba(8, 30, 42, 0.58)',
+    tileBgDark: 'linear-gradient(145deg, rgba(14, 116, 144, 0.44) 0%, rgba(8, 36, 52, 0.64) 100%)',
+    wellBgDark: 'rgba(12, 46, 64, 0.54)',
+    glassBorderDark: 'rgba(34, 211, 238, 0.25)',
+    heroCardClass:
+      'border-cyan-200/80 bg-white/75 dark:border-cyan-400/25 dark:bg-[#07202c]/60',
+    heroIconClass:
+      'bg-gradient-to-br from-cyan-400 to-sky-600 text-white shadow-lg shadow-cyan-500/45',
+    ctaClass:
+      'bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 shadow-cyan-500/35',
+    navActiveClass:
+      'bg-cyan-500/15 font-semibold text-cyan-700 ring-1 ring-cyan-500/35 dark:bg-cyan-500/18 dark:text-cyan-200',
+    navIconActiveClass:
+      'bg-gradient-to-br from-cyan-400 to-sky-600 text-white shadow-sm shadow-cyan-500/45',
+    navIconIdleClass: 'bg-cyan-500/12 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400',
+  },
+  settings: {
+    title: 'Configurações & Dados',
+    subtitle: 'Gerencie seu perfil, IA, usuários e convites do sistema em um só lugar',
+    pageBgDark:
+      'radial-gradient(ellipse 85% 65% at 52% 18%, rgba(99,102,241,0.44) 0%, rgba(67,56,202,0.22) 45%, rgba(9,11,26,0.96) 85%), linear-gradient(160deg, #090b1d 0%, #131838 50%, #060814 100%)',
+    pageBgLight:
+      'radial-gradient(ellipse 85% 65% at 50% 0%, rgba(99,102,241,0.18) 0%, rgba(224,231,255,0.50) 50%, #eef2ff 100%)',
+    sidebarBgDark: '#080a17',
+    glassBgDark: 'rgba(18, 22, 52, 0.58)',
+    tileBgDark: 'linear-gradient(145deg, rgba(67, 56, 202, 0.44) 0%, rgba(22, 26, 62, 0.64) 100%)',
+    wellBgDark: 'rgba(26, 32, 74, 0.54)',
+    glassBorderDark: 'rgba(129, 140, 248, 0.26)',
+    heroCardClass:
+      'border-indigo-200/80 bg-white/75 dark:border-indigo-400/25 dark:bg-[#111633]/60',
+    heroIconClass:
+      'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/45',
+    ctaClass:
+      'bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-indigo-600/35',
+    navActiveClass:
+      'bg-indigo-500/15 font-semibold text-indigo-700 ring-1 ring-indigo-500/35 dark:bg-indigo-500/20 dark:text-indigo-200',
+    navIconActiveClass:
+      'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-500/45',
+    navIconIdleClass: 'bg-indigo-500/12 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
   },
 }

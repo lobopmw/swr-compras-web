@@ -39,8 +39,8 @@ import { ChartsPage } from './components/ChartsPage'
 import { SavedOffersPanel } from './components/SavedOffersPanel'
 import { InstallAppModal, InstallHint, PwaStatusBanners, type PwaAccent } from './pwa/PwaUi'
 import { useUpdateAvailable } from './pwa/pwa'
-import { AppsAndUpdatesModal } from './components/AppsAndUpdatesModal'
-import { SystemHubModal } from './components/SystemHubModal'
+import { AppsAndUpdatesView } from './components/AppsAndUpdatesView'
+import { SystemHubView } from './components/SystemHubView'
 import { ShareListQrModal } from './components/ShareListQrModal'
 import { ScanListQrModal, type QrImportPlan } from './components/ScanListQrModal'
 import { applyQrImport } from './utils/qrTransfer'
@@ -163,8 +163,6 @@ export default function App() {
   const [isScanQrOpen, setIsScanQrOpen] = useState(false)
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const [isAppsModalOpen, setIsAppsModalOpen] = useState(false)
-  const [isSystemHubOpen, setIsSystemHubOpen] = useState(false)
   const pwaUpdate = useUpdateAvailable()
   const [toast, setToast] = useState<string | null>(null)
 
@@ -1076,6 +1074,8 @@ export default function App() {
     history: 'Histórico',
     prices: 'Preços',
     charts: 'Gráficos',
+    apps: 'Apps',
+    settings: 'Config.',
   }
 
   const sidebarContent = (
@@ -1137,18 +1137,30 @@ export default function App() {
           </nav>
         </div>
 
-        {/* Utilitários compactos: apenas 2 botões limpos (sem menus aninhados) */}
+        {/* Páginas utilitárias dedicadas (sem popup, com paleta gradiente própria) */}
         <div className="space-y-1 border-t border-slate-200/70 pt-2.5 dark:border-slate-800/70">
           <button
             type="button"
             onClick={() => {
-              setIsAppsModalOpen(true)
+              setActiveTab('apps')
               setIsMobileMenuOpen(false)
             }}
-            className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-[13px] font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white"
+            className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[13px] transition ${
+              activeTab === 'apps'
+                ? VIEW_THEMES.apps.navActiveClass
+                : 'font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white'
+            }`}
           >
             <span className="flex items-center gap-2.5">
-              <Smartphone className="h-4 w-4 text-brand-500" />
+              <span
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition ${
+                  activeTab === 'apps'
+                    ? VIEW_THEMES.apps.navIconActiveClass
+                    : VIEW_THEMES.apps.navIconIdleClass
+                }`}
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+              </span>
               Apps & Atualização
             </span>
             {pwaUpdate.available && (
@@ -1161,13 +1173,25 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
-              setIsSystemHubOpen(true)
+              setActiveTab('settings')
               setIsMobileMenuOpen(false)
             }}
-            className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-[13px] font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white"
+            className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[13px] transition ${
+              activeTab === 'settings'
+                ? VIEW_THEMES.settings.navActiveClass
+                : 'font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white'
+            }`}
           >
             <span className="flex items-center gap-2.5">
-              <Settings className="h-4 w-4 text-indigo-400" />
+              <span
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition ${
+                  activeTab === 'settings'
+                    ? VIEW_THEMES.settings.navIconActiveClass
+                    : VIEW_THEMES.settings.navIconIdleClass
+                }`}
+              >
+                <Settings className="h-3.5 w-3.5" />
+              </span>
               Configurações & Dados
             </span>
             {pendingCount > 0 && (
@@ -1328,6 +1352,8 @@ export default function App() {
               {activeTab === 'history' && 'Histórico'}
               {activeTab === 'prices' && 'Preços & frequentes'}
               {activeTab === 'charts' && 'Gráficos'}
+              {activeTab === 'apps' && 'Apps & Atualização'}
+              {activeTab === 'settings' && 'Configurações & Dados'}
             </h1>
             <div className="flex shrink-0 items-center gap-1.5">
               <button
@@ -1365,6 +1391,10 @@ export default function App() {
                     <History className="h-6 w-6" />
                   ) : activeTab === 'prices' ? (
                     <TrendingDown className="h-6 w-6" />
+                  ) : activeTab === 'apps' ? (
+                    <Smartphone className="h-6 w-6" />
+                  ) : activeTab === 'settings' ? (
+                    <Settings className="h-6 w-6" />
                   ) : (
                     <BarChart3 className="h-6 w-6" />
                   )}
@@ -1415,7 +1445,7 @@ export default function App() {
           </section>
 
           {/* 4 KPI Cards com paleta moderna */}
-          <section className={`kpi-strip ${activeTab === 'charts' ? 'hidden' : 'grid'} grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4`}>
+          <section className={`kpi-strip ${activeTab === 'charts' || activeTab === 'apps' || activeTab === 'settings' ? 'hidden' : 'grid'} grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4`}>
             <div className="view-glass-tile rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-brand-50/40 p-5 dark:border-brand-500/15 dark:from-card dark:to-[#0c1d22]">
               <div className="flex items-start justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -2156,6 +2186,22 @@ export default function App() {
               )}
             </div>
           )}
+
+          {activeTab === 'apps' && (
+            <AppsAndUpdatesView onOpenInstallPwa={() => setIsInstallOpen(true)} />
+          )}
+
+          {activeTab === 'settings' && (
+            <SystemHubView
+              isAdmin={authSession?.profile?.role === 'admin'}
+              pendingUsersCount={pendingCount}
+              hasGeminiKey={hasGeminiKey}
+              onOpenAiSettings={() => setIsSettingsOpen(true)}
+              onOpenAdminUsers={() => setIsAdminModalOpen(true)}
+              onOpenInvite={() => setIsInviteOpen(true)}
+              onOpenProfile={() => setIsProfileModalOpen(true)}
+            />
+          )}
         </main>
 
         {/* Barra inferior (celular e tablet) */}
@@ -2282,24 +2328,6 @@ export default function App() {
         }}
         onCreate={handleCreateList}
         onEdit={handleEditList}
-      />
-
-      <AppsAndUpdatesModal
-        isOpen={isAppsModalOpen}
-        onClose={() => setIsAppsModalOpen(false)}
-        onOpenInstallPwa={() => setIsInstallOpen(true)}
-      />
-
-      <SystemHubModal
-        isOpen={isSystemHubOpen}
-        isAdmin={authSession?.profile?.role === 'admin'}
-        pendingUsersCount={pendingCount}
-        hasGeminiKey={hasGeminiKey}
-        onClose={() => setIsSystemHubOpen(false)}
-        onOpenAiSettings={() => setIsSettingsOpen(true)}
-        onOpenAdminUsers={() => setIsAdminModalOpen(true)}
-        onOpenInvite={() => setIsInviteOpen(true)}
-        onOpenProfile={() => setIsProfileModalOpen(true)}
       />
 
       <SettingsModal
