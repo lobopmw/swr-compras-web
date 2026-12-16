@@ -134,11 +134,31 @@ html {
 .dark .view-themed-main .dark\:bg-card,
 .dark .view-themed-main .dark\:bg-card\/80,
 .dark .view-themed-main .dark\:bg-\[\#0d1424\],
-.dark .view-themed-main .dark\:bg-slate-900 {
+.dark .view-themed-main .dark\:bg-slate-900,
+.dark .view-themed-sidebar .dark\:bg-card {
   background-color: var(--view-glass-bg) !important;
   border-color: var(--view-glass-border) !important;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+}
+
+/* KPIs e cards de destaque: tom mais claro na paleta da seção (sem azul escuro fixo) */
+.dark .view-themed-main .view-glass-tile {
+  background-image: var(--view-tile-bg) !important;
+  background-color: transparent !important;
+  border-color: var(--view-glass-border) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Subcards (portais, ofertas, itens, inputs, selects e botões secundários) na mesma paleta */
+.dark .view-themed-main .dark\:bg-well,
+.dark .view-themed-main .dark\:bg-well\/80,
+.dark .view-themed-sidebar .dark\:bg-well {
+  background-color: var(--view-well-bg) !important;
+  border-color: var(--view-glass-border) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 html:not(.dark) .view-themed-main .bg-white {

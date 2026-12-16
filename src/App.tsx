@@ -1329,10 +1329,20 @@ export default function App() {
   const activeTheme = VIEW_THEMES[activeTab]
 
   return (
-    <div className="flex min-h-dvh bg-paper text-slate-900 transition-colors dark:bg-night dark:text-slate-100">
+    <div
+      className="flex min-h-dvh bg-paper text-slate-900 transition-colors dark:bg-night dark:text-slate-100"
+      style={
+        {
+          '--view-glass-bg': activeTheme.glassBgDark,
+          '--view-tile-bg': activeTheme.tileBgDark,
+          '--view-well-bg': activeTheme.wellBgDark,
+          '--view-glass-border': activeTheme.glassBorderDark,
+        } as React.CSSProperties
+      }
+    >
       {/* Sidebar Desktop com leve matiz da seção ativa */}
       <aside
-        className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-slate-200 bg-white transition-colors duration-500 dark:border-white/10 lg:block"
+        className="view-themed-sidebar sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-slate-200 bg-white transition-colors duration-500 dark:border-white/10 lg:block"
         style={theme === 'dark' ? { backgroundColor: activeTheme.sidebarBgDark } : undefined}
       >
         {sidebarContent}
@@ -1345,7 +1355,7 @@ export default function App() {
           onClick={() => setIsMobileMenuOpen(false)}
         >
           <aside
-            className="h-full w-72 max-w-[85vw] overflow-y-auto border-r border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] dark:border-white/10"
+            className="view-themed-sidebar h-full w-72 max-w-[85vw] overflow-y-auto border-r border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] dark:border-white/10"
             style={theme === 'dark' ? { backgroundColor: activeTheme.sidebarBgDark } : undefined}
             onClick={(e) => e.stopPropagation()}
           >
@@ -1357,13 +1367,9 @@ export default function App() {
       {/* Área Principal com gradiente luminoso de página inteira na cor do menu ativo */}
       <div
         className="relative flex min-w-0 flex-1 flex-col transition-all duration-500"
-        style={
-          {
-            background: theme === 'dark' ? activeTheme.pageBgDark : activeTheme.pageBgLight,
-            '--view-glass-bg': activeTheme.glassBgDark,
-            '--view-glass-border': activeTheme.glassBorderDark,
-          } as React.CSSProperties
-        }
+        style={{
+          background: theme === 'dark' ? activeTheme.pageBgDark : activeTheme.pageBgLight,
+        }}
       >
         {/* Header Mobile */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-brand-900 bg-brand-800 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md dark:border-slate-800/80 dark:bg-panel/95 lg:hidden">
@@ -1508,7 +1514,7 @@ export default function App() {
 
           {/* 4 KPI Cards com paleta moderna */}
           <section className={`kpi-strip ${activeTab === 'charts' ? 'hidden' : 'grid'} grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4`}>
-            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-brand-50/40 p-5 dark:border-brand-500/15 dark:from-card dark:to-[#0c1d22]">
+            <div className="view-glass-tile rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-brand-50/40 p-5 dark:border-brand-500/15 dark:from-card dark:to-[#0c1d22]">
               <div className="flex items-start justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Estimativa da lista
@@ -1525,7 +1531,7 @@ export default function App() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-sky-50/40 p-5 dark:border-sky-500/15 dark:from-card dark:to-[#0c1829]">
+            <div className="view-glass-tile rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-sky-50/40 p-5 dark:border-sky-500/15 dark:from-card dark:to-[#0c1829]">
               <div className="flex items-start justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Produtos planejados
@@ -1543,7 +1549,7 @@ export default function App() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-indigo-50/40 p-5 dark:border-indigo-500/15 dark:from-card dark:to-[#13142b]">
+            <div className="view-glass-tile rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-indigo-50/40 p-5 dark:border-indigo-500/15 dark:from-card dark:to-[#13142b]">
               <div className="flex items-start justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Histórico de compras
@@ -1561,7 +1567,7 @@ export default function App() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-amber-50/40 p-5 dark:border-amber-500/15 dark:from-card dark:to-[#1e1812]">
+            <div className="view-glass-tile rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white to-amber-50/40 p-5 dark:border-amber-500/15 dark:from-card dark:to-[#1e1812]">
               <div className="flex items-start justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Ofertas & Preços
@@ -1864,7 +1870,7 @@ export default function App() {
             <div className="space-y-6">
               {/* Bloco 1: Localizar mercados próximos + Extrair Encarte IA */}
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-sky-50/60 p-5 dark:border-sky-500/20 dark:from-card dark:to-[#0c1a2e]">
+                <div className="view-glass-tile rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-sky-50/60 p-5 dark:border-sky-500/20 dark:from-card dark:to-[#0c1a2e]">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-500 text-white shadow-sm shadow-sky-500/30">
@@ -1944,7 +1950,7 @@ export default function App() {
                 </div>
 
                 {/* Leitor de encarte com Gemini IA */}
-                <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-indigo-50/60 p-5 dark:border-indigo-500/20 dark:from-card dark:to-[#141430]">
+                <div className="view-glass-tile rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-indigo-50/60 p-5 dark:border-indigo-500/20 dark:from-card dark:to-[#141430]">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm shadow-indigo-500/30">

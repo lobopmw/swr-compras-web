@@ -11,6 +11,10 @@ export interface ViewTheme {
   sidebarBgDark: string
   /** Superfície vidro translúcido dos cards no modo escuro. */
   glassBgDark: string
+  /** Superfície mais clara em gradiente para KPIs e cards de destaque (sem azul escuro fixo). */
+  tileBgDark: string
+  /** Superfície interna translúcida (portais, itens, selects, botões secundários). */
+  wellBgDark: string
   /** Borda luminosa sutil dos cards no modo escuro. */
   glassBorderDark: string
   /** Estilo do Hero Card no topo da tela. */
@@ -36,7 +40,9 @@ export const VIEW_THEMES: Record<ActiveTab, ViewTheme> = {
     pageBgLight:
       'radial-gradient(ellipse 85% 65% at 50% 0%, rgba(34,197,94,0.18) 0%, rgba(220,252,231,0.48) 50%, #f4f7f5 100%)',
     sidebarBgDark: '#050e0a',
-    glassBgDark: 'rgba(6, 22, 15, 0.56)',
+    glassBgDark: 'rgba(10, 34, 23, 0.58)',
+    tileBgDark: 'linear-gradient(145deg, rgba(22, 101, 52, 0.42) 0%, rgba(10, 38, 24, 0.62) 100%)',
+    wellBgDark: 'rgba(16, 52, 34, 0.56)',
     glassBorderDark: 'rgba(74, 222, 128, 0.24)',
     heroCardClass:
       'border-emerald-200/80 bg-white/75 dark:border-emerald-400/25 dark:bg-[#072116]/60',
@@ -58,8 +64,10 @@ export const VIEW_THEMES: Record<ActiveTab, ViewTheme> = {
     pageBgLight:
       'radial-gradient(ellipse 85% 65% at 50% 0%, rgba(245,158,11,0.20) 0%, rgba(254,243,199,0.50) 50%, #fffbeb 100%)',
     sidebarBgDark: '#100c06',
-    glassBgDark: 'rgba(26, 17, 7, 0.58)',
-    glassBorderDark: 'rgba(251, 191, 36, 0.24)',
+    glassBgDark: 'rgba(42, 25, 9, 0.58)',
+    tileBgDark: 'linear-gradient(145deg, rgba(146, 64, 14, 0.44) 0%, rgba(56, 30, 10, 0.62) 100%)',
+    wellBgDark: 'rgba(66, 36, 12, 0.54)',
+    glassBorderDark: 'rgba(251, 191, 36, 0.26)',
     heroCardClass:
       'border-amber-200/80 bg-white/75 dark:border-amber-400/25 dark:bg-[#231709]/60',
     heroIconClass:
@@ -80,8 +88,10 @@ export const VIEW_THEMES: Record<ActiveTab, ViewTheme> = {
     pageBgLight:
       'radial-gradient(ellipse 85% 65% at 50% 0%, rgba(14,165,233,0.22) 0%, rgba(224,242,254,0.45) 50%, #f0f9ff 100%)',
     sidebarBgDark: '#060d17',
-    glassBgDark: 'rgba(8, 20, 36, 0.56)',
-    glassBorderDark: 'rgba(56, 189, 248, 0.24)',
+    glassBgDark: 'rgba(10, 28, 48, 0.58)',
+    tileBgDark: 'linear-gradient(145deg, rgba(12, 74, 110, 0.46) 0%, rgba(11, 32, 56, 0.64) 100%)',
+    wellBgDark: 'rgba(14, 42, 72, 0.54)',
+    glassBorderDark: 'rgba(56, 189, 248, 0.25)',
     heroCardClass:
       'border-sky-200/80 bg-white/75 dark:border-sky-400/25 dark:bg-[#091c33]/60',
     heroIconClass:
@@ -102,7 +112,9 @@ export const VIEW_THEMES: Record<ActiveTab, ViewTheme> = {
     pageBgLight:
       'radial-gradient(ellipse 85% 65% at 50% 0%, rgba(168,85,247,0.20) 0%, rgba(243,232,255,0.50) 50%, #faf5ff 100%)',
     sidebarBgDark: '#0b0614',
-    glassBgDark: 'rgba(20, 9, 36, 0.58)',
+    glassBgDark: 'rgba(30, 14, 54, 0.58)',
+    tileBgDark: 'linear-gradient(145deg, rgba(107, 33, 168, 0.42) 0%, rgba(36, 16, 66, 0.64) 100%)',
+    wellBgDark: 'rgba(46, 20, 82, 0.54)',
     glassBorderDark: 'rgba(192, 132, 252, 0.26)',
     heroCardClass:
       'border-purple-200/80 bg-white/75 dark:border-purple-400/25 dark:bg-[#1a0d30]/60',
@@ -124,8 +136,10 @@ export const VIEW_THEMES: Record<ActiveTab, ViewTheme> = {
     pageBgLight:
       'radial-gradient(ellipse 85% 65% at 50% 0%, rgba(20,184,166,0.20) 0%, rgba(204,251,241,0.45) 50%, #f0fdfa 100%)',
     sidebarBgDark: '#050e10',
-    glassBgDark: 'rgba(6, 22, 25, 0.56)',
-    glassBorderDark: 'rgba(45, 212, 191, 0.24)',
+    glassBgDark: 'rgba(9, 34, 38, 0.58)',
+    tileBgDark: 'linear-gradient(145deg, rgba(17, 94, 89, 0.44) 0%, rgba(10, 38, 42, 0.64) 100%)',
+    wellBgDark: 'rgba(14, 52, 56, 0.54)',
+    glassBorderDark: 'rgba(45, 212, 191, 0.25)',
     heroCardClass:
       'border-teal-200/80 bg-white/75 dark:border-teal-400/25 dark:bg-[#072124]/60',
     heroIconClass:
