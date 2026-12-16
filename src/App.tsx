@@ -63,6 +63,7 @@ import { ProductAvatar } from './components/ProductAvatar'
 import { ProfileModal } from './components/ProfileModal'
 import { SettingsModal } from './components/SettingsModal'
 import { SwrComprasLogo } from './components/SwrComprasLogo'
+import { VIEW_THEMES, type ActiveTab } from './theme/viewThemes'
 import {
   analyzeFlyerPhoto,
   clearLegacyGeminiApiKey,
@@ -115,8 +116,6 @@ const PWA_ACCENT: PwaAccent = {
   text: 'text-brand-700 dark:text-brand-400',
   soft: 'bg-brand-500/15',
 }
-
-type ActiveTab = 'lists' | 'markets' | 'history' | 'prices' | 'charts'
 
 export default function App() {
   const confirm = useConfirm()
@@ -1105,6 +1104,7 @@ export default function App() {
             {navItems.map((item) => {
               const Icon = item.icon
               const isActive = activeTab === item.id
+              const itemTheme = VIEW_THEMES[item.id]
               return (
                 <button
                   key={item.id}
@@ -1116,16 +1116,22 @@ export default function App() {
                   }}
                   className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[13px] transition ${
                     isActive
-                      ? 'bg-gradient-to-r from-brand-500/20 to-brand-500/10 font-semibold text-brand-700 ring-1 ring-brand-500/25 dark:text-brand-300'
-                      : 'font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white'
+                      ? itemTheme.navActiveClass
+                      : 'font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4" />
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition ${
+                        isActive ? itemTheme.navIconActiveClass : itemTheme.navIconIdleClass
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                    </span>
                     {item.label}
                   </span>
                   {item.badge !== undefined && item.badge > 0 && (
-                    <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-slate-200">
                       {item.badge}
                     </span>
                   )}
@@ -1320,10 +1326,15 @@ export default function App() {
     </div>
   )
 
+  const activeTheme = VIEW_THEMES[activeTab]
+
   return (
     <div className="flex min-h-dvh bg-paper text-slate-900 transition-colors dark:bg-night dark:text-slate-100">
-      {/* Sidebar Desktop */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-slate-200 bg-white dark:border-slate-800/70 dark:bg-panel lg:block">
+      {/* Sidebar Desktop com leve matiz da seção ativa */}
+      <aside
+        className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-slate-200 bg-white transition-colors duration-500 dark:border-white/10 lg:block"
+        style={theme === 'dark' ? { backgroundColor: activeTheme.sidebarBgDark } : undefined}
+      >
         {sidebarContent}
       </aside>
 
@@ -1334,7 +1345,8 @@ export default function App() {
           onClick={() => setIsMobileMenuOpen(false)}
         >
           <aside
-            className="h-full w-72 max-w-[85vw] overflow-y-auto border-r border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] dark:border-slate-800 dark:bg-panel"
+            className="h-full w-72 max-w-[85vw] overflow-y-auto border-r border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] dark:border-white/10"
+            style={theme === 'dark' ? { backgroundColor: activeTheme.sidebarBgDark } : undefined}
             onClick={(e) => e.stopPropagation()}
           >
             {sidebarContent}
@@ -1342,8 +1354,17 @@ export default function App() {
         </div>
       )}
 
-      {/* Área Principal */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Área Principal com gradiente luminoso de página inteira na cor do menu ativo */}
+      <div
+        className="relative flex min-w-0 flex-1 flex-col transition-all duration-500"
+        style={
+          {
+            background: theme === 'dark' ? activeTheme.pageBgDark : activeTheme.pageBgLight,
+            '--view-glass-bg': activeTheme.glassBgDark,
+            '--view-glass-border': activeTheme.glassBorderDark,
+          } as React.CSSProperties
+        }
+      >
         {/* Header Mobile */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-brand-900 bg-brand-800 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md dark:border-slate-800/80 dark:bg-panel/95 lg:hidden">
           <div className="flex items-center gap-2.5">
@@ -1377,7 +1398,7 @@ export default function App() {
           </button>
         </header>
 
-        <main className="w-full flex-1 space-y-4 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 sm:space-y-5 sm:px-6 sm:pt-5 lg:px-8 lg:pb-5 2xl:px-10">
+        <main className="view-themed-main w-full flex-1 space-y-4 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 sm:space-y-5 sm:px-6 sm:pt-5 lg:px-8 lg:pb-5 2xl:px-10">
           {/* Cabeçalho compacto (celular) */}
           <div className="flex items-center justify-between gap-2 md:hidden">
             <h1 className="truncate text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -1406,30 +1427,36 @@ export default function App() {
               </button>
             </div>
           </div>
-          {/* Hero Header Card moderno (sem botões manuais de sincronização) */}
-          <section className="hidden rounded-2xl border border-slate-200 bg-gradient-to-r from-white via-brand-50/40 to-cyan-50/60 p-5 shadow-xs md:block dark:border-slate-800/80 dark:bg-gradient-to-r dark:from-[#0e1629] dark:via-[#0c1b29] dark:to-[#0f172a] sm:p-6">
+          {/* Hero Header Card moderno (com paleta gradiente dinâmica por menu) */}
+          <section
+            className={`hidden rounded-2xl border p-5 shadow-xs backdrop-blur-xs transition-colors duration-300 md:block sm:p-6 ${activeTheme.heroCardClass}`}
+          >
             <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-              <div>
-                <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-                  {activeTab === 'lists' && 'Planejamento de Compras'}
-                  {activeTab === 'markets' && 'Mercados & Ofertas'}
-                  {activeTab === 'history' && 'Histórico de Compras'}
-                  {activeTab === 'prices' && 'Preços & Frequentes'}
-                  {activeTab === 'charts' && 'Gráficos e métricas'}
-                </h1>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-                  Olá, <strong className="text-slate-700 dark:text-slate-200">{firstName}</strong> ·{' '}
-                  {activeTab === 'lists' &&
-                    'Monte e organize suas listas aqui; finalize a compra no app quando estiver no mercado'}
-                  {activeTab === 'markets' &&
-                    'Encontre supermercados próximos, acesse tabloides e extraia ofertas de encartes com IA'}
-                  {activeTab === 'history' &&
-                    'Acompanhe seus gastos anteriores e duplique compras para novas listas'}
-                  {activeTab === 'prices' &&
-                    'Compare o menor, último e preço médio dos produtos que você mais compra'}
-                  {activeTab === 'charts' &&
-                    'Veja para onde vai o dinheiro: meses, categorias, mercados e preços que mudaram'}
-                </p>
+              <div className="flex items-center gap-3.5">
+                <div
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-all duration-300 ${activeTheme.heroIconClass}`}
+                >
+                  {activeTab === 'lists' ? (
+                    <ListChecks className="h-6 w-6" />
+                  ) : activeTab === 'markets' ? (
+                    <MapPin className="h-6 w-6" />
+                  ) : activeTab === 'history' ? (
+                    <History className="h-6 w-6" />
+                  ) : activeTab === 'prices' ? (
+                    <TrendingDown className="h-6 w-6" />
+                  ) : (
+                    <BarChart3 className="h-6 w-6" />
+                  )}
+                </div>
+                <div>
+                  <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                    {activeTheme.title}
+                  </h1>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+                    Olá, <strong className="text-slate-700 dark:text-slate-200">{firstName}</strong> ·{' '}
+                    {activeTheme.subtitle}
+                  </p>
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
@@ -1470,7 +1497,7 @@ export default function App() {
                     setEditingItem(null)
                     setIsItemModalOpen(true)
                   }}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-700 to-brand-800 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand-600/25 transition hover:from-brand-600 hover:to-brand-700"
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-md transition ${activeTheme.ctaClass}`}
                 >
                   <Sparkles className="h-4 w-4" />
                   Adicionar produto
