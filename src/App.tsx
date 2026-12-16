@@ -6,7 +6,6 @@ import {
   Copy,
   ExternalLink,
   History,
-  KeyRound,
   ListChecks,
   Loader2,
   LogOut,
@@ -1466,19 +1465,6 @@ export default function App() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setIsSettingsOpen(true)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
-                    hasGeminiKey
-                      ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300'
-                      : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
-                  }`}
-                >
-                  <KeyRound className="h-3.5 w-3.5" />
-                  {hasGeminiKey ? 'Gemini IA ativo' : 'Entre para usar a IA'}
-                </button>
-
                 <button
                   type="button"
                   onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
