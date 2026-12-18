@@ -46,7 +46,7 @@ function toTuple(item: TransferItem): CompactItemTuple {
     item.productName.trim().slice(0, 80),
     item.brand.trim().slice(0, 40),
     Math.round(item.price * 100) / 100,
-    Math.max(1, Math.round(item.quantity)),
+    Math.max(0.001, Math.round(item.quantity * 1000) / 1000),
     '',
     item.category || inferCategoryFromName(item.productName),
   ]
