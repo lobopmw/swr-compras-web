@@ -161,6 +161,7 @@ export interface BackupSession {
   created_at: string
   completed_at: string | null
   payments_json: string
+  receipt_image_uri?: string | null
 }
 
 export interface BackupItem {

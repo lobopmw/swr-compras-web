@@ -130,6 +130,7 @@ export default function App() {
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null)
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
   const [selectedHistoryId, setSelectedHistoryId] = useState<number | null>(null)
+  const [viewingReceipt, setViewingReceipt] = useState<{ uri: string; title: string } | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<ItemStatusFilter>('all')
   const [brandFilter, setBrandFilter] = useState<string | null>(null)
@@ -2036,6 +2037,22 @@ export default function App() {
                             <span className="text-lg font-extrabold text-brand-700 dark:text-brand-400">
                               {formatCurrency(stats.total)}
                             </span>
+                            {session.receipt_image_uri && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setViewingReceipt({
+                                    uri: session.receipt_image_uri!,
+                                    title: session.store_name || session.list_name,
+                                  })
+                                }
+                                title="Ver foto do comprovante"
+                                className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
+                              >
+                                <Camera className="h-3.5 w-3.5" />
+                                Comprovante
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -2409,6 +2426,38 @@ export default function App() {
           >
             Desfazer
           </button>
+        </div>
+      )}
+
+      {viewingReceipt && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs"
+          onClick={() => setViewingReceipt(null)}
+        >
+          <div
+            className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+              <h3 className="truncate text-sm font-bold text-white">
+                Comprovante · {viewingReceipt.title}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setViewingReceipt(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="overflow-auto p-3 text-center">
+              <img
+                src={viewingReceipt.uri}
+                alt="Comprovante fiscal"
+                className="mx-auto max-h-[75dvh] w-auto rounded-lg object-contain"
+              />
+            </div>
+          </div>
         </div>
       )}
 
