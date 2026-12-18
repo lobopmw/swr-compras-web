@@ -2110,6 +2110,27 @@ export default function App() {
                                 <span className="text-xs font-bold text-slate-900 dark:text-white">
                                   {formatCurrency((it.price || 0) * (it.quantity || 1))}
                                 </span>
+                                <div className="flex shrink-0 items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingItem(it)
+                                      setIsItemModalOpen(true)
+                                    }}
+                                    title="Editar item"
+                                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteItem(it)}
+                                    title="Excluir item"
+                                    className="rounded-lg p-1.5 text-rose-400 hover:bg-rose-500/15 hover:text-rose-500"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
                               </div>
                             ))}
                           </div>
