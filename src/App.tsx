@@ -131,6 +131,7 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
   const [selectedHistoryId, setSelectedHistoryId] = useState<number | null>(null)
   const [viewingReceipt, setViewingReceipt] = useState<{ uri: string; title: string } | null>(null)
+  const [receiptZoom, setReceiptZoom] = useState(1)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<ItemStatusFilter>('all')
   const [brandFilter, setBrandFilter] = useState<string | null>(null)
@@ -2040,12 +2041,13 @@ export default function App() {
                             {session.receipt_image_uri && (
                               <button
                                 type="button"
-                                onClick={() =>
+                                onClick={() => {
+                                  setReceiptZoom(1)
                                   setViewingReceipt({
                                     uri: session.receipt_image_uri!,
                                     title: session.store_name || session.list_name,
                                   })
-                                }
+                                }}
                                 title="Ver foto do comprovante"
                                 className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
                               >
@@ -2452,14 +2454,14 @@ export default function App() {
 
       {viewingReceipt && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-xs sm:p-4"
           onClick={() => setViewingReceipt(null)}
         >
           <div
-            className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl"
+            className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
               <h3 className="truncate text-sm font-bold text-white">
                 Comprovante · {viewingReceipt.title}
               </h3>
@@ -2471,12 +2473,75 @@ export default function App() {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="overflow-auto p-3 text-center">
+            <div className="min-h-0 flex-1 overflow-auto bg-slate-950 p-3 text-center">
               <img
                 src={viewingReceipt.uri}
                 alt="Comprovante fiscal"
-                className="mx-auto max-h-[75dvh] w-auto rounded-lg object-contain"
+                onDoubleClick={() => setReceiptZoom((z) => (z > 1 ? 1 : 2))}
+                style={{ width: `${Math.round(receiptZoom * 100)}%`, maxWidth: receiptZoom === 1 ? '100%' : 'none' }}
+                className="mx-auto cursor-zoom-in rounded-lg object-contain transition-[width] duration-150"
               />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 px-4 py-3">
+              <div className="inline-flex items-center gap-1 rounded-xl bg-slate-800 p-1">
+                <button
+                  type="button"
+                  disabled={receiptZoom <= 1}
+                  onClick={() => setReceiptZoom((z) => Math.max(1, Math.round((z - 0.5) * 10) / 10))}
+                  className="rounded-lg px-2.5 py-1 text-sm font-bold text-white hover:bg-slate-700 disabled:opacity-40"
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReceiptZoom(1)}
+                  className="min-w-12 rounded-lg px-2 py-1 text-xs font-bold text-slate-200 hover:bg-slate-700"
+                >
+                  {Math.round(receiptZoom * 100)}%
+                </button>
+                <button
+                  type="button"
+                  disabled={receiptZoom >= 3.5}
+                  onClick={() => setReceiptZoom((z) => Math.min(3.5, Math.round((z + 0.5) * 10) / 10))}
+                  className="rounded-lg px-2.5 py-1 text-sm font-bold text-white hover:bg-slate-700 disabled:opacity-40"
+                >
+                  +
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={viewingReceipt.uri}
+                  download={`comprovante-${viewingReceipt.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.jpg`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-700"
+                >
+                  Baixar foto
+                </a>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const res = await fetch(viewingReceipt.uri)
+                      const blob = await res.blob()
+                      const file = new File([blob], 'comprovante.jpg', { type: blob.type || 'image/jpeg' })
+                      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                          title: `Comprovante · ${viewingReceipt.title}`,
+                          files: [file],
+                        })
+                        return
+                      }
+                    } catch {
+                      // fallback abaixo
+                    }
+                    const msg = `Comprovante da compra em ${viewingReceipt.title} (SWR Compras).`
+                    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer')
+                    showToast('Dica: use "Baixar foto" para anexar a imagem no WhatsApp Web.')
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#25D366] px-3.5 py-2 text-xs font-bold text-white hover:brightness-95"
+                >
+                  WhatsApp / Enviar
+                </button>
+              </div>
             </div>
           </div>
         </div>
